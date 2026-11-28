@@ -16,6 +16,18 @@ const DreamJobSection = () => {
           Your next opportunity is just a click away.
         </p>
 
+        // Add this right after your <p> tag:
+        <div className="flex items-center justify-center -space-x-3 mb-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-10 w-10 rounded-full border-2 border-white bg-gray-200 overflow-hidden">
+              <img src={`https://i.pravatar.cc/100?img=${i + 10}`} alt="User" className="w-full h-full object-cover" />
+            </div>
+          ))}
+          <div className="h-10 w-10 rounded-full border-2 border-white bg-emerald-100 flex items-center justify-center text-xs font-bold text-emerald-700">
+            +50k
+          </div>
+        </div>
+
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
           <Link
             to="/register"
