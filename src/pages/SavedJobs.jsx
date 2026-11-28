@@ -37,6 +37,26 @@ export default function SavedJobs() {
     return () => window.removeEventListener("jobsUpdated", handleUpdate);
   }, []);
 
+  // Add this state near the top of your component:
+const [sortBy, setSortBy] = useState("recent"); // recent | salary
+
+// Add this function right before the return:
+const sortedJobs = [...jobs].sort((a, b) => {
+  if (sortBy === "salary") return (b.salary_max ?? 0) - (a.salary_max ?? 0);
+  return 0; // Default is the order they were saved
+});
+
+// Replace `jobs.map` with `sortedJobs.map` in the render.
+
+// Add this in the header (next to the job count):
+<select 
+  value={sortBy} 
+  onChange={(e) => setSortBy(e.target.value)}
+  className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 outline-none focus:ring-2 focus:ring-emerald-500"
+>
+  <option value="recent">Recently Saved</option>
+  <option value="salary">Highest Salary</option>
+</select>
   const removeSave = (id) => {
     // 1. Update localStorage
     const storedIds = JSON.parse(localStorage.getItem("savedJobs") || "[]");
