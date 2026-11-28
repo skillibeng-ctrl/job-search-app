@@ -24,7 +24,29 @@ export default function Employers() {
           </Link>
         </div>
       </section>
-
+      {/* How it works */}
+      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900">How JobFlow Hiring works</h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              { step: "1", title: "Post your job", desc: "Create a listing in minutes. Set your salary range and requirements." },
+              { step: "2", title: "Get matched", desc: "Our AI instantly ranks candidates based on how well their resume matches your role." },
+              { step: "3", title: "Hire the best", desc: "Review top candidates, message them, and make your hire." }
+            ].map((item) => (
+              <div key={item.step} className="text-center">
+                <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xl flex items-center justify-center mx-auto mb-4">
+                  {item.step}
+                </div>
+                <h3 className="font-bold text-lg text-gray-900 mb-2">{item.title}</h3>
+                <p className="text-gray-600 text-sm">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
       {/* Pricing */}
       <section id="pricing" className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         <div className="text-center mb-12">
