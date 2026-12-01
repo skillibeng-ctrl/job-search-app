@@ -20,12 +20,13 @@ CREATE TABLE IF NOT EXISTS companies (
   created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS cities (
-  id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  name    TEXT NOT NULL UNIQUE,
-  country TEXT,
-  lat     REAL NOT NULL,
-  lng     REAL NOT NULL
+CREATE TABLE IF NOT EXISTS jobs (
+  -- ... existing columns ...
+  description TEXT NOT NULL DEFAULT '',
+  requirements TEXT,       -- 🔥 NEW
+  responsibilities TEXT,   -- 🔥 NEW
+  benefits TEXT,           -- 🔥 NEW
+  -- ... rest of columns ...
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
