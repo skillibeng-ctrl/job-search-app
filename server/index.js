@@ -183,10 +183,8 @@ app.get("/api/me/jobs", (req, res) => {
 // 3. Upload & Parse Resume
 app.post("/api/resume", upload.single("file"), async (req, res) => {
   try {
-    console.log("File received:", req.file ? req.file.originalname : "No file"); // 🔥 DEBUG LOG
-
     let resumeText = "";
-    
+
     if (req.file) {
       if (req.file.mimetype === "application/pdf") {
         const data = await pdf(req.file.buffer);
@@ -201,30 +199,36 @@ app.post("/api/resume", upload.single("file"), async (req, res) => {
     }
 
     const resumeId = "res_" + Date.now();
-    resumes.set(resumeId, resumeText); 
 
-    res.json({ 
-      resume: { 
-        id: resumeId, 
-        filename: req.file ? req.file.originalname : "Pasted Resume", 
-        uploadedAt: new Date().toISOString() 
-      } 
+    // 🔥 SAVE TO DATABASE INSTEAD OF MEMORY
+    db.prepare("CREATE TABLE IF NOT EXISTS saved_resumes (id TEXT PRIMARY KEY, text TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+    db.prepare("INSERT INTO saved_resumes (id, text) VALUES (?, ?)").run(resumeId, resumeText);
+
+    res.json({
+      resume: {
+        id: resumeId,
+        filename: req.file ? req.file.originalname : "Pasted Resume",
+        uploadedAt: new Date().toISOString()
+      }
     });
   } catch (err) {
-    console.error("Upload error:", err); // 🔥 Check terminal for this!
+    console.error("Upload error:", err);
     res.status(500).json({ message: "Failed to read the resume." });
   }
 });
-// 4. AI Matching Engine
 app.post("/api/match", async (req, res) => {
   const { resumeId, jobIds } = req.body;
 
-  const resumeText = resumes.get(resumeId);
+  // 🔥 READ FROM DATABASE INSTEAD OF MEMORY
+  const row = db.prepare("SELECT text FROM saved_resumes WHERE id = ?").get(resumeId);
+  const resumeText = row ? row.text : null;
+
   if (!resumeText) {
     return res.status(400).json({ message: "Resume not found. Please upload again." });
   }
 
   try {
+    // ... the rest of your AI matching code stays EXACTLY the same
     const results = await Promise.all(jobIds.map(async (id) => {
       const row = db
         .prepare(`SELECT j.*, c.name AS company_name FROM jobs j JOIN companies c ON c.id = j.company_id WHERE j.id = ?`)
