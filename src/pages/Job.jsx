@@ -11,8 +11,8 @@ import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, X } from 
    BACKEND CONTRACT
    ===================================================================== */
 
-const USE_MOCK = true; // 🔥 Set to false when your backend is live!
-const API_BASE = "";    
+const USE_MOCK = false; // 🔥 Set to false when your backend is live!
+const API_BASE = "http://localhost:4000";    
 const PAGE_SIZE = 10;
 
 async function request(path, options = {}) {
