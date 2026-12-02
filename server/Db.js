@@ -20,33 +20,53 @@ CREATE TABLE IF NOT EXISTS companies (
   created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS jobs (
-  -- ... existing columns ...
-  description TEXT NOT NULL DEFAULT '',
-  requirements TEXT,       -- 🔥 NEW
-  responsibilities TEXT,   -- 🔥 NEW
-  benefits TEXT,           -- 🔥 NEW
-  -- ... rest of columns ...
+CREATE TABLE IF NOT EXISTS cities (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  name    TEXT NOT NULL UNIQUE,
+  country TEXT,
+  lat     REAL NOT NULL,
+  lng     REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+  user_id TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
-  company_id       INTEGER NOT NULL REFERENCES companies(id),
-  city_id          INTEGER REFERENCES cities(id),   -- NULL for remote-only roles
-  title            TEXT NOT NULL,
-  description      TEXT NOT NULL DEFAULT '',
-  location         TEXT NOT NULL DEFAULT '',
-  remote           INTEGER NOT NULL DEFAULT 0,
-  job_type         TEXT,
-  experience_level TEXT,
-  salary_disclosed INTEGER NOT NULL DEFAULT 0,
-  salary_min       INTEGER,
-  salary_max       INTEGER,
-  salary_currency  TEXT,
-  status           TEXT NOT NULL DEFAULT 'pending_review', -- draft | pending_review | published | closed
-  posted_at        TEXT NOT NULL,
-  expires_at       TEXT
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  company_id         INTEGER NOT NULL REFERENCES companies(id),
+  city_id            INTEGER REFERENCES cities(id),   -- NULL for remote-only roles
+  title              TEXT NOT NULL,
+  description        TEXT NOT NULL DEFAULT '',
+  requirements       TEXT,       
+  responsibilities   TEXT,       
+  benefits           TEXT,       
+  location           TEXT NOT NULL DEFAULT '',
+  remote             INTEGER NOT NULL DEFAULT 0,
+  job_type           TEXT,
+  experience_level   TEXT,
+  salary_disclosed   INTEGER NOT NULL DEFAULT 0,
+  salary_min         INTEGER,
+  salary_max         INTEGER,
+  salary_currency    TEXT,
+  status             TEXT NOT NULL DEFAULT 'pending_review', -- draft | pending_review | published | closed
+  posted_at          TEXT NOT NULL,
+  expires_at         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_status_posted ON jobs(status, posted_at);
 CREATE INDEX IF NOT EXISTS idx_jobs_city ON jobs(city_id);
+
+CREATE TABLE IF NOT EXISTS saved_resumes (
+  id TEXT PRIMARY KEY,
+  text TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS resumes (
+  user_id TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
 `);
