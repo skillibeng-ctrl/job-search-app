@@ -5,8 +5,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { createRequire } from "module";
+import { preferencesRouter } from "../src/lib/Preferences";
 
-// 🔥 THE FIX: Load pdf-parse as a CommonJS module
 const require = createRequire(import.meta.url);
 const pdf = require("pdf-parse");
 
@@ -15,14 +15,20 @@ import { db } from "./db.js";
 import templatesRouter from "./templates.js";
 const app = express();
 const PORT = process.env.PORT || 4000;
-
-// Initialize OpenAI
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+// Temporary mock auth (we will replace this later)
+const mockAuth = (req, res, next) => {
+  req.user = { id: "test-user-123" }; // Just using a dummy ID for now
+  next();
+};
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 } 
 });
+
+app.use("/api/preferences", preferencesRouter({ requireAuth: (req, res, next) => next(), db: {} }));
 
 app.use(helmet());
 // 🔥 Fix CORS to allow both 5173 and 5174 (since Vite auto-increments ports)
@@ -34,6 +40,7 @@ app.use(cors({
 app.use(express.json({ limit: "5mb" })); 
 
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+app.use("/api/preferences", preferencesRouter({ requireAuth: mockAuth, db }));
 
 const VISIBLE = "c.verified = 1 AND j.status = 'published' AND (j.expires_at IS NULL OR j.expires_at > ?)";
 const now = () => new Date().toISOString();
@@ -228,7 +235,6 @@ app.post("/api/match", async (req, res) => {
   }
 
   try {
-    // ... the rest of your AI matching code stays EXACTLY the same
     const results = await Promise.all(jobIds.map(async (id) => {
       const row = db
         .prepare(`SELECT j.*, c.name AS company_name FROM jobs j JOIN companies c ON c.id = j.company_id WHERE j.id = ?`)
