@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Bookmark, FileSearch } from "lucide-react";
 
 function timeAgo(iso) {
+  if (!iso) return "";
   const diff = Date.now() - new Date(iso).getTime();
   const hours = Math.floor(diff / 3.6e6);
   if (hours < 1) return "Just now";
@@ -11,11 +12,34 @@ function timeAgo(iso) {
   return `${Math.floor(days / 7)}w ago`;
 }
 
+// 🔥 UPDATED: Global Currency Formatter
 function formatSalary(job) {
   if (!job.salary_disclosed || job.salary_min == null) return null;
-  const fmt = (n) =>
-    job.salary_currency === "NGN" ? `₦${(n / 1e6).toFixed(1)}M` : `$${(n / 1000).toFixed(0)}k`;
-  return `${fmt(job.salary_min)} – ${fmt(job.salary_max)}`;
+
+  const currencySymbols = {
+    NGN: "₦",
+    USD: "$",
+    GBP: "£",
+    EUR: "€",
+    CAD: "CA$",
+    AUD: "A$",
+    INR: "₹",
+  };
+
+  const symbol = currencySymbols[job.salary_currency] || job.salary_currency || "";
+
+  const formatNumber = (num) => {
+    if (job.salary_currency === "NGN") {
+      // Naira is usually in millions (e.g., 12,000,000 -> ₦12.0M)
+      return `${symbol}${(num / 1e6).toFixed(1)}M`;
+    } else if (num >= 1000) {
+      // USD/GBP is usually in thousands (e.g., 120,000 -> $120k)
+      return `${symbol}${(num / 1000).toFixed(0)}k`;
+    }
+    return `${symbol}${num}`;
+  };
+
+  return `${formatNumber(job.salary_min)} – ${formatNumber(job.salary_max)}`;
 }
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
@@ -63,7 +87,6 @@ export default function JobCard({ job, onSave, saved = false, showMatch = true }
         </div>
       </Link>
 
-      {/* Actions sit outside the link (a button inside a link is invalid HTML) and are always visible, so phones can use them too. */}
       {(showMatch || onSave) && (
         <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-2.5">
           {showMatch ? (
