@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
 import NavBar from "./component/NavBar";
 import Career from "./component/Career";
 import Hero from "./component/Hero";
@@ -9,7 +9,6 @@ import Resources from "./component/Resources";
 import Footer from "./components/ui/Footer";
 import Preferences from "./component/Preferences";
 import { Toaster } from "sonner";
-
 
 import Jobs from "./pages/Job"; 
 import JobDetail from "./pages/JobDetail";
