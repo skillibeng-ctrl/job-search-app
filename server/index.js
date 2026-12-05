@@ -5,7 +5,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { createRequire } from "module";
-import { preferencesRouter } from "../src/lib/Preferences";
+import { preferencesRouter } from "./Preferencesroute.js";
 
 const require = createRequire(import.meta.url);
 const pdf = require("pdf-parse");
