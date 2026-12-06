@@ -8,10 +8,10 @@ import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 
 /* =====================================================================
-   BACKEND CONTRACT (unchanged)
+   BACKEND CONTRACT
    ===================================================================== */
 
-const USE_MOCK = false; // Set to true to work without the backend
+const USE_MOCK = false; 
 const API_BASE = "http://localhost:4000";
 const PAGE_SIZE = 10;
 
@@ -67,7 +67,7 @@ const jobsApi = {
 
 /* ============================= helpers ============================= */
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
 
 const CSS = `
 @keyframes jb-slide { from { transform: translateX(100%); } to { transform: none; } }
@@ -77,10 +77,8 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .jb-slide, .jb-rise { animation: none; } }
 `;
 
-// One-click starting points shown under the search bar
 const PRESETS = [
   { label: "Remote", patch: { remote: true } },
-  // { label: "Lagos", patch: { loc: "Lagos" } },
   { label: "Engineering", patch: { q: "engineer" } },
   { label: "Design", patch: { q: "design" } },
   { label: "Marketing", patch: { q: "marketing" } },
@@ -137,7 +135,7 @@ function Pagination({ page, totalPages, onChange }) {
 
   return (
     <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
-      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Previous page">
+      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Previous page">
         <ChevronLeft className="h-4 w-4" aria-hidden />
       </button>
       {from > 1 && <span className="px-1 text-gray-500" aria-hidden>…</span>}
@@ -148,13 +146,13 @@ function Pagination({ page, totalPages, onChange }) {
           onClick={() => onChange(n)}
           aria-current={n === page ? "page" : undefined}
           aria-label={`Page ${n}`}
-          className={`${btn} ${n === page ? "border-emerald-700 bg-emerald-700 text-white shadow-sm" : "border-gray-200 bg-white text-gray-700 hover:border-emerald-300 hover:bg-emerald-50"}`}
+          className={`${btn} ${n === page ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50"}`}
         >
           {n}
         </button>
       ))}
       {to < totalPages && <span className="px-1 text-gray-500" aria-hidden>…</span>}
-      <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Next page">
+      <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Next page">
         <ChevronRight className="h-4 w-4" aria-hidden />
       </button>
     </nav>
@@ -207,7 +205,7 @@ function FilterDrawer({ open, onClose, returnFocusRef, resultCount, onClear, act
           {activeCount > 0 && (
             <button type="button" onClick={onClear} className={`rounded-xl border border-gray-300 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 ${FOCUS}`}>Clear</button>
           )}
-          <button type="button" onClick={onClose} className={`flex-1 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 ${FOCUS}`}>
+          <button type="button" onClick={onClose} className={`flex-1 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 ${FOCUS}`}>
             {resultCount != null ? `Show ${resultCount.toLocaleString()} ${resultCount === 1 ? "job" : "jobs"}` : "Show results"}
           </button>
         </div>
@@ -299,41 +297,41 @@ export default function Jobs() {
       <style>{CSS}</style>
 
       {/* ---------- Hero ---------- */}
-      <header className="relative overflow-hidden bg-emerald-950 pb-14 pt-28 text-white">
+      <header className="relative overflow-hidden bg-slate-900 pb-14 pt-28 text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/30 blur-3xl" />
-          <div className="absolute -right-16 top-10 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl" />
+          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="absolute -right-16 top-10 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
           <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-emerald-100">
-            <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden /> Lagos and remote roles
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100">
+            <Sparkles className="h-3.5 w-3.5 text-indigo-300" aria-hidden /> Discover global & remote roles
           </p>
           <h1 className="mt-4 max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Find work you’ll <span className="text-amber-300">actually want</span>.
+            Find work you’ll <span className="text-indigo-400">actually want</span>.
           </h1>
-          <p className="mt-3 max-w-xl text-base text-emerald-100/85 sm:text-lg">
+          <p className="mt-3 max-w-xl text-base text-slate-300 sm:text-lg">
             Search open roles by title, skill or company, then narrow them down to what fits your life.
           </p>
 
           <form role="search" onSubmit={submitSearch} className="mt-8 flex max-w-4xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/30 sm:flex-row sm:items-center sm:gap-1">
             <label htmlFor="job-q" className="sr-only">Job title, skill or company</label>
             <div className="flex flex-1 items-center gap-3 rounded-xl bg-gray-50 px-4 sm:bg-transparent">
-              <Search className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden />
+              <Search className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
               <input id="job-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Job title, skill, or company" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-gray-900 outline-none placeholder:text-gray-500" />
             </div>
             <div className="hidden h-8 w-px bg-gray-200 sm:block" aria-hidden />
             <label htmlFor="job-loc" className="sr-only">City or remote</label>
             <div className="flex flex-1 items-center gap-3 rounded-xl bg-gray-50 px-4 sm:bg-transparent">
-              <MapPin className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden />
+              <MapPin className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
               <input id="job-loc" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="City or “Remote”" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-gray-900 outline-none placeholder:text-gray-500" />
             </div>
-            <button type="submit" className={`w-full rounded-xl bg-emerald-700 px-8 py-3.5 text-base font-bold text-white transition hover:bg-emerald-800 sm:w-auto ${FOCUS}`}>Search</button>
+            <button type="submit" className={`w-full rounded-xl bg-indigo-600 px-8 py-3.5 text-base font-bold text-white transition hover:bg-indigo-700 sm:w-auto ${FOCUS}`}>Search</button>
           </form>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-emerald-100/70">Popular:</span>
+            <span className="text-sm text-slate-400">Popular:</span>
             {PRESETS.map((p) => (
               <button key={p.label} type="button" onClick={() => updateFilters(p.patch)} className={`rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-white/20 ${FOCUS}`}>
                 {p.label}
@@ -351,7 +349,7 @@ export default function Jobs() {
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-bold uppercase tracking-wide text-gray-900">Filters</h2>
                 {chips.length > 0 && (
-                  <button type="button" onClick={clearFilters} className={`rounded text-sm font-medium text-emerald-700 hover:underline ${FOCUS}`}>Reset</button>
+                  <button type="button" onClick={clearFilters} className={`rounded text-sm font-medium text-indigo-600 hover:underline ${FOCUS}`}>Reset</button>
                 )}
               </div>
               <FilterSidebar filters={filters} setFilters={updateFilters} />
@@ -387,7 +385,7 @@ export default function Jobs() {
                       role="radio"
                       aria-checked={sort === s.id}
                       onClick={() => { setSort(s.id); updateFilters({ page: 1 }); }}
-                      className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS} ${sort === s.id ? "bg-emerald-700 text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                      className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS} ${sort === s.id ? "bg-indigo-600 text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
                     >
                       {s.label}
                     </button>
@@ -402,7 +400,7 @@ export default function Jobs() {
                 >
                   <SlidersHorizontal className="h-4 w-4" aria-hidden />
                   Filters
-                  {chips.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-700 px-1.5 text-xs font-bold text-white">{chips.length}</span>}
+                  {chips.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-bold text-white">{chips.length}</span>}
                 </button>
               </div>
             </div>
@@ -411,7 +409,7 @@ export default function Jobs() {
               <ul className="mb-4 flex flex-wrap items-center gap-2" aria-label="Applied filters">
                 {chips.map((c) => (
                   <li key={c.key}>
-                    <button type="button" onClick={() => updateFilters(c.clear)} aria-label={`Remove filter: ${c.label}`} className={`flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-3 pr-2 text-sm font-medium text-emerald-900 hover:bg-emerald-100 ${FOCUS}`}>
+                    <button type="button" onClick={() => updateFilters(c.clear)} aria-label={`Remove filter: ${c.label}`} className={`flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 py-1 pl-3 pr-2 text-sm font-medium text-indigo-900 hover:bg-indigo-100 ${FOCUS}`}>
                       {c.label}<X className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </li>
