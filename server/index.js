@@ -36,6 +36,31 @@ app.use(cors({
   origin: ["http://localhost:5173", "http://localhost:5174"], 
   credentials: true 
 }));
+
+/* 🔥 NEW: Get all companies with their open job counts */
+app.get("/api/companies", (_req, res) => {
+  try {
+    const companies = db.prepare(`
+      SELECT 
+        c.id, 
+        c.name, 
+        c.website,
+        COUNT(j.id) as openPositions
+      FROM companies c
+      LEFT JOIN jobs j ON c.id = j.company_id 
+        AND j.status = 'published' 
+        AND (j.expires_at IS NULL OR j.expires_at > ?)
+      GROUP BY c.id
+      HAVING openPositions > 0
+      ORDER BY openPositions DESC
+    `).all(now());
+
+    res.json({ companies });
+  } catch (err) {
+    console.error("Companies fetch error:", err);
+    res.status(500).json({ error: "Failed to fetch companies" });
+  }
+});
 // 🔥 Increased limit to 5mb to allow pasted resume text
 app.use(express.json({ limit: "5mb" })); 
 
