@@ -20,15 +20,14 @@ export const SAMPLE_LOCATIONS = [
   { city: "San Francisco", lat: 37.7749, lng: -122.4194, count: 190 },
 ];
 
-const DEFAULT_TILES = "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+const DEFAULT_TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const DEFAULT_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-/* ============================= styles ============================= */
 
 const CSS = `
 .jm-map { font-family: inherit; background: #FAF9FF; }
-.jm-map .leaflet-tile-pane { filter: saturate(.9) contrast(1.05) hue-rotate(-10deg); }
+.jm-map .leaflet-tile-pane { filter: saturate(.45) hue-rotate(-14deg) brightness(1.05) contrast(.92); }
 
 /* pins */
 .jm-pin { background: none; border: 0; }
