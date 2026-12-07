@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Globe, MapPin, Search, ShieldCheck, Target, Zap } from "lucide-react";
+import AOS from "aos";
+import "aos/dist/aos.css";
 
 const JobMap = lazy(() => import("./JobMap"));
 
@@ -69,7 +71,13 @@ export default function Hero({
   attribution,
 }) {
   const navigate = useNavigate();
-  
+  useEffect(() => {
+  AOS.init({
+    duration: 800,
+    once: true,
+    easing: "ease-out-cubic",
+  });
+}, []);
   // 🔥 API Fetching State
   const [locations, setLocations] = useState([]);
   const [mapLoading, setMapLoading] = useState(true);
