@@ -61,6 +61,40 @@ app.get("/api/companies", (_req, res) => {
     res.status(500).json({ error: "Failed to fetch companies" });
   }
 });
+/* 🔥 NEW: Get real salary data grouped by role and location */
+app.get("/api/salaries", (_req, res) => {
+  try {
+    const salaries = db.prepare(`
+      SELECT 
+        title as role,
+        location,
+        salary_currency as currency,
+        MIN(salary_min) as min,
+        MAX(salary_max) as max,
+        AVG(salary_min) as avg_min,
+        AVG(salary_max) as avg_max,
+        COUNT(*) as job_count,
+        CASE 
+          WHEN remote = 1 THEN 'Remote'
+          WHEN job_type = 'full-time' THEN 'Hybrid'
+          ELSE 'On-site'
+        END as type
+      FROM jobs
+      WHERE status = 'published' 
+        AND salary_disclosed = 1 
+        AND salary_min IS NOT NULL 
+        AND salary_max IS NOT NULL
+      GROUP BY title, location, salary_currency
+      ORDER BY job_count DESC
+      LIMIT 50
+    `).all();
+
+    res.json({ salaries });
+  } catch (err) {
+    console.error("Salary fetch error:", err);
+    res.status(500).json({ error: "Failed to fetch salaries" });
+  }
+});
 // 🔥 Increased limit to 5mb to allow pasted resume text
 app.use(express.json({ limit: "5mb" })); 
 
