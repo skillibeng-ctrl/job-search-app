@@ -151,7 +151,7 @@ export default function JobMap({
       </MapContainer>
 
       {/* 🔥 Floating Summary Card (Top Left) */}
-      <div className="pointer-events-none absolute left-4 top-4 z-[1000] flex flex-col gap-3">
+      {/* <div className="pointer-events-none absolute left-4 top-4 z-[1000] flex flex-col gap-3">
         <div className="rounded-2xl bg-white/95 px-5 py-4 shadow-xl shadow-violet-900/10 backdrop-blur-md border border-violet-100">
           <div className="flex items-center gap-2 mb-1">
             <MapPin className="h-4 w-4 text-violet-600" />
@@ -163,7 +163,7 @@ export default function JobMap({
             open roles in {locations.length} {locations.length === 1 ? "city" : "cities"}
           </p>
         </div>
-      </div>
+      </div> */}
 
       {/* 🔥 Floating Legend Card (Bottom Left) */}
       <div className="pointer-events-none absolute bottom-4 left-4 z-[1000] flex items-center gap-2.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-lg shadow-violet-900/10 backdrop-blur-md border border-violet-100">
