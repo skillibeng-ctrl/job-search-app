@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import { createRequire } from "module";
 import { preferencesRouter } from "./Preferencesroute.js";
+import applicationsRouter from "./applications.js";
 
 const require = createRequire(import.meta.url);
 const pdf = require("pdf-parse");
@@ -27,6 +28,8 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 } 
 });
+
+app.use("/api/applications", applicationsRouter);
 
 app.use("/api/preferences", preferencesRouter({ requireAuth: (req, res, next) => next(), db: {} }));
 
@@ -61,35 +64,42 @@ app.get("/api/companies", (_req, res) => {
     res.status(500).json({ error: "Failed to fetch companies" });
   }
 });
-/* 🔥 NEW: Get real salary data grouped by role and location */
+/* 🔥 GLOBAL: Get real salary data grouped by role and country */
 app.get("/api/salaries", (_req, res) => {
   try {
     const salaries = db.prepare(`
       SELECT 
         title as role,
-        location,
+        -- Extract country or region from location string (e.g., "London, UK" -> "UK")
+        CASE 
+          WHEN location LIKE '%Remote%' THEN 'Global Remote'
+          WHEN location LIKE '%,%' THEN TRIM(SUBSTR(location, INSTR(location, ',') + 1))
+          ELSE location 
+        END as country,
         salary_currency as currency,
         MIN(salary_min) as min,
         MAX(salary_max) as max,
         AVG(salary_min) as avg_min,
         AVG(salary_max) as avg_max,
-        COUNT(*) as job_count,
-        CASE 
-          WHEN remote = 1 THEN 'Remote'
-          WHEN job_type = 'full-time' THEN 'Hybrid'
-          ELSE 'On-site'
-        END as type
+        COUNT(*) as job_count
       FROM jobs
       WHERE status = 'published' 
         AND salary_disclosed = 1 
         AND salary_min IS NOT NULL 
         AND salary_max IS NOT NULL
-      GROUP BY title, location, salary_currency
+      GROUP BY title, country, salary_currency
+      HAVING job_count > 0
       ORDER BY job_count DESC
-      LIMIT 50
+      LIMIT 100
     `).all();
 
-    res.json({ salaries });
+    // Determine job type for styling based on remote data
+    const formatted = salaries.map(s => ({
+      ...s,
+      type: s.country === 'Global Remote' ? 'Remote' : 'On-site'
+    }));
+
+    res.json({ salaries: formatted });
   } catch (err) {
     console.error("Salary fetch error:", err);
     res.status(500).json({ error: "Failed to fetch salaries" });
