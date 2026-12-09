@@ -20,6 +20,16 @@ CREATE TABLE IF NOT EXISTS companies (
   created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  job_id INTEGER NOT NULL REFERENCES jobs(id),
+  status TEXT NOT NULL DEFAULT 'applied',  -- applied | interview | offer | rejected
+  applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  notes TEXT,
+  UNIQUE(user_id, job_id)
+);
+
 CREATE TABLE IF NOT EXISTS cities (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   name    TEXT NOT NULL UNIQUE,
