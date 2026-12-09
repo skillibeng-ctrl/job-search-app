@@ -58,35 +58,34 @@ export default function JobDetail() {
       });
   }, [id]);
 
-  const handleApply = () => {
-    const storedUser = localStorage.getItem("jobflow_user");
-    if (!storedUser) {
-      toast.error("Please sign in to apply for this job.");
-      navigate(`/signin?next=${encodeURIComponent(`/jobs/${id}`)}`);
-      return;
+const handleApply = async () => {
+  const storedUser = localStorage.getItem("jobflow_user");
+  if (!storedUser) {
+    toast.error("Please sign in to apply for this job.");
+    navigate(`/signin?next=${encodeURIComponent(`/jobs/${id}`)}`);
+    return;
+  }
+
+  try {
+    // 🔥 Save to database instead of localStorage
+    const res = await fetch("http://localhost:4000/api/applications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId: job.id }),
+    });
+
+    if (!res.ok) throw new Error("Failed to apply");
+
+    window.dispatchEvent(new Event("jobsUpdated")); // Update NavBar badge
+    toast.success("Application tracked! Opening link...");
+    
+    if (job.apply_url) {
+      window.open(job.apply_url, "_blank", "noopener,noreferrer");
     }
-
-    try {
-      const applied = JSON.parse(localStorage.getItem("appliedJobs") || "[]");
-      const alreadyApplied = applied.some((a) => a.jobId === job.id);
-
-      if (!alreadyApplied) {
-        const next = [...applied, { jobId: job.id, status: "applied", date: new Date().toISOString() }];
-        localStorage.setItem("appliedJobs", JSON.stringify(next));
-        window.dispatchEvent(new Event("jobsUpdated"));
-      }
-
-      if (job.apply_url) {
-        window.open(job.apply_url, "_blank", "noopener,noreferrer");
-        toast.success(alreadyApplied ? "Opening link..." : "Application tracked!");
-      } else {
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(job.company_name + " careers")}`, "_blank");
-        toast.success("Redirecting to company careers page.");
-      }
-    } catch (err) {
-      toast.error("Something went wrong.");
-    }
-  };
+  } catch (err) {
+    toast.error("Could not track your application. Please try again.");
+  }
+};
 
   if (loading) {
     return (
