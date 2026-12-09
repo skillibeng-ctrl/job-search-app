@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom"; // 🔥 Make sure useNavigate is imported
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Download, LayoutTemplate, Lock, Star, FileText, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Download, LayoutTemplate, Lock, Star, FileText, CheckCircle2, Sparkles } from "lucide-react";
 
 /* =====================================================================
    BACKEND CONTRACT
@@ -84,7 +84,7 @@ const STEPS = [
   { title: "Export and name it clearly", text: "Save as PDF with a clear name like FirstName-LastName-Resume.pdf before you send it." },
 ];
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600";
 
 /* ============================= 🎨 REALISTIC MOCKUPS ============================= */
 
@@ -93,8 +93,8 @@ const ResumePreview = ({ layout }) => {
     return (
       <div className="w-full h-full bg-white p-4 flex flex-col gap-3">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center">
-            <div className="w-6 h-6 rounded-full bg-emerald-500" />
+          <div className="w-10 h-10 rounded-full bg-violet-500/20 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-full bg-violet-500" />
           </div>
           <div>
             <div className="h-2.5 w-24 bg-gray-800 rounded mb-1" />
@@ -102,7 +102,7 @@ const ResumePreview = ({ layout }) => {
           </div>
         </div>
         <div className="space-y-1.5">
-          <div className="h-1.5 w-12 bg-emerald-500 rounded mb-1" />
+          <div className="h-1.5 w-12 bg-violet-500 rounded mb-1" />
           <div className="h-1 w-full bg-gray-200 rounded" />
           <div className="h-1 w-full bg-gray-200 rounded" />
           <div className="h-1 w-4/5 bg-gray-200 rounded" />
@@ -136,32 +136,32 @@ const ResumePreview = ({ layout }) => {
   if (layout === "creative") {
     return (
       <div className="w-full h-full bg-white flex flex-col">
-        <div className="h-16 bg-purple-500 w-full relative">
+        <div className="h-16 bg-violet-600 w-full relative">
           <div className="absolute -bottom-5 left-4 w-12 h-12 rounded-full bg-white border-4 border-white shadow-sm flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full bg-purple-200" />
+            <div className="w-8 h-8 rounded-full bg-violet-200" />
           </div>
         </div>
         <div className="p-4 pt-8 space-y-3 flex-1">
           <div>
             <div className="h-2.5 w-28 bg-gray-800 rounded mb-1" />
-            <div className="h-1.5 w-16 bg-purple-400 rounded" />
+            <div className="h-1.5 w-16 bg-violet-400 rounded" />
           </div>
           <div className="flex gap-2">
-            <div className="h-4 w-12 bg-purple-50 border border-purple-100 rounded-full" />
-            <div className="h-16 w-full bg-purple-50 border border-purple-100 rounded-full mt-2" />
+            <div className="h-4 w-12 bg-violet-50 border border-violet-100 rounded-full" />
+            <div className="h-16 w-full bg-violet-50 border border-violet-100 rounded-full mt-2" />
           </div>
         </div>
       </div>
     );
   }
   return (
-    <div className="w-full h-full bg-white p-5 border-t-4 border-blue-500 flex flex-col gap-4">
+    <div className="w-full h-full bg-white p-5 border-t-4 border-violet-500 flex flex-col gap-4">
       <div className="text-center pb-2 border-b border-gray-100">
         <div className="h-3 w-32 bg-gray-900 rounded mx-auto mb-2" />
         <div className="h-1.5 w-20 bg-gray-400 rounded mx-auto" />
       </div>
       <div className="space-y-2">
-        <div className="h-2 w-14 bg-blue-600 rounded" />
+        <div className="h-2 w-14 bg-violet-600 rounded" />
         <div className="h-1 w-full bg-gray-200 rounded" />
         <div className="h-1 w-5/6 bg-gray-200 rounded" />
       </div>
@@ -176,7 +176,9 @@ function Chip({ active, onClick, children }) {
       onClick={onClick}
       aria-pressed={active}
       className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${FOCUS} ${
-        active ? "border-emerald-700 bg-emerald-700 text-white" : "border-gray-200 bg-white text-gray-700 hover:border-emerald-300 hover:bg-emerald-50"
+        active 
+          ? "border-transparent bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/25" 
+          : "border-gray-200 bg-white text-gray-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800"
       }`}
     >
       {children}
@@ -190,26 +192,37 @@ function TemplateCard({ t, canDownload, proEnabled, upgradeHref, onDownload }) {
   const locked = t.isPremium && !canDownload;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-xl">
-      <div className="relative flex h-72 justify-center overflow-hidden border-b border-gray-100 bg-gray-100 p-6">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-500/10">
+      
+      {/* 🔥 Glowing top border on hover */}
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-indigo-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+
+      <div className="relative flex h-72 justify-center overflow-hidden border-b border-gray-100 bg-violet-50/30 p-6">
         <div className="h-full w-48 rounded-t-md bg-white shadow-md motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:scale-105">
           <ResumePreview layout={t.layout} />
         </div>
+        
         {t.isPremium && (
-          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900 shadow-sm z-10">
+          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-md bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 shadow-sm z-10">
             <Star className="h-3 w-3 fill-amber-700 text-amber-700" aria-hidden /> Pro
           </span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-6">
-        <h3 className="mb-1 text-lg font-bold text-gray-900">{t.title}</h3>
-        <p className="mb-1 text-sm font-medium text-gray-700">{t.files.map((f) => f.label).join(" + ")}</p>
-        {t.description && <p className="mb-4 text-sm text-gray-600">{t.description}</p>}
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <h3 className="text-lg font-bold text-gray-900 group-hover:text-violet-700 transition-colors">{t.title}</h3>
+          {t.isPremium && <Sparkles className="h-4 w-4 text-amber-500" />}
+        </div>
+        
+        <p className="mb-1 text-sm font-medium text-violet-600">{t.files.map((f) => f.label).join(" + ")}</p>
+        {t.description && <p className="mb-4 text-sm text-gray-500 line-clamp-2">{t.description}</p>}
 
         <ul className="mb-6 flex flex-wrap gap-1.5">
           {t.tags.map((tag) => (
-            <li key={tag} className="rounded bg-gray-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-600">{tag}</li>
+            <li key={tag} className="rounded bg-gray-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-500 border border-gray-100">
+              {tag}
+            </li>
           ))}
         </ul>
 
@@ -219,7 +232,7 @@ function TemplateCard({ t, canDownload, proEnabled, upgradeHref, onDownload }) {
               <Lock className="h-4 w-4" aria-hidden /> Pro · coming soon
             </p>
           ) : locked ? (
-            <Link to={upgradeHref} className={`flex flex-1 items-center justify-center gap-2 rounded-lg bg-amber-500 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-amber-400 ${FOCUS}`}>
+            <Link to={upgradeHref} className={`flex flex-1 items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 text-sm font-semibold text-white shadow-md shadow-amber-500/20 transition-all hover:-translate-y-0.5 hover:shadow-lg ${FOCUS}`}>
               <Lock className="h-4 w-4" aria-hidden /> Unlock with Pro
             </Link>
           ) : (
@@ -227,8 +240,10 @@ function TemplateCard({ t, canDownload, proEnabled, upgradeHref, onDownload }) {
               <button
                 key={f.label}
                 onClick={() => onDownload(t, f)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-colors ${FOCUS} ${
-                  i === 0 ? "bg-gray-900 text-white hover:bg-black" : "border border-gray-300 text-gray-800 hover:bg-gray-50"
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition-all ${FOCUS} ${
+                  i === 0 
+                    ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-500/20 hover:shadow-lg hover:shadow-violet-500/30 hover:-translate-y-0.5" 
+                    : "border border-gray-200 text-gray-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700"
                 }`}
               >
                 <Download className="h-4 w-4" aria-hidden /> {f.label}
@@ -244,7 +259,6 @@ function TemplateCard({ t, canDownload, proEnabled, upgradeHref, onDownload }) {
 /* ============================= page ============================= */
 
 export default function ResumeTemplates({ isPro = false, proEnabled = false, upgradeHref = "/pricing" }) {
-  // 🔥 HOOKS MUST BE INSIDE THE COMPONENT FUNCTION
   const navigate = useNavigate();
   const [templates, setTemplates] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -272,7 +286,6 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
       (layout === "all" || t.layout === layout)
   );
 
-  // 🔥 THIS SENDS THEM TO THE BUILDER
   const handleDownload = (t, file) => {
     toast.success(`Loading ${t.title} template...`);
     navigate(`/resume-builder?template=${t.layout}`);
@@ -281,24 +294,24 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
   const clearFilters = () => { setPrice("all"); setLayout("all"); };
 
   return (
-    <main id="main" className="min-h-screen bg-gray-50 py-16 mt-16">
+    <main id="main" className="min-h-screen bg-[#FAF9FF] py-16 mt-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         <header className="mx-auto mb-12 max-w-3xl text-center">
-          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-800">
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-4 py-1.5 text-sm font-semibold text-violet-800 shadow-sm">
             <LayoutTemplate className="h-4 w-4" aria-hidden />
             {status === "ready" ? (proCount > 0 && !proEnabled ? `${freeCount} free · Pro coming soon` : `${freeCount} free · ${proCount} Pro`) : "Resume templates"}
           </p>
-          <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Resume templates, <span className="text-emerald-700">ready to fill in.</span>
+          <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-[#11112B] sm:text-5xl">
+            Resume templates, <span className="bg-gradient-to-r from-violet-600 to-indigo-600 bg-clip-text text-transparent">ready to fill in.</span>
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-lg text-slate-600">
             Skip the formatting fight. Pick a layout, replace the sample text with your own details, and download an editable Word file.
           </p>
         </header>
 
         {status === "ready" && (
-          <div className="mb-8 space-y-3">
+          <div className="mb-10 space-y-4">
             <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Price">
               <Chip active={price === "all"} onClick={() => setPrice("all")}>All templates</Chip>
               <Chip active={price === "free"} onClick={() => setPrice("free")}>Free</Chip>
@@ -310,10 +323,10 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
                 <Chip key={l} active={layout === l} onClick={() => setLayout(l)}>{LAYOUT_LABEL[l] ?? l}</Chip>
               ))}
             </div>
-            <p className="text-center text-sm text-gray-600" aria-live="polite">
+            <p className="text-center text-sm text-slate-500" aria-live="polite">
               {filtered.length} {filtered.length === 1 ? "template" : "templates"}
               {(price !== "all" || layout !== "all") && (
-                <> · <button type="button" onClick={clearFilters} className={`rounded font-medium text-emerald-800 hover:underline ${FOCUS}`}>Clear filters</button></>
+                <> · <button type="button" onClick={clearFilters} className={`rounded font-semibold text-violet-700 hover:underline ${FOCUS}`}>Clear filters</button></>
               )}
             </p>
           </div>
@@ -323,7 +336,7 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4" role="status" aria-label="Loading templates">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-[28rem] rounded-2xl border border-gray-200 bg-white motion-safe:animate-pulse">
-                <div className="h-72 rounded-t-2xl bg-gray-100" />
+                <div className="h-72 rounded-t-2xl bg-violet-50" />
               </div>
             ))}
           </div>
@@ -332,7 +345,7 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
         {status === "error" && (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center" role="alert">
             <p className="font-medium text-gray-900">We couldn't load the templates.</p>
-            <button type="button" onClick={load} className={`mt-5 rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-black ${FOCUS}`}>Try again</button>
+            <button type="button" onClick={load} className={`mt-5 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 ${FOCUS}`}>Try again</button>
           </div>
         )}
 
@@ -347,19 +360,20 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
         ) : (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
             <p className="font-medium text-gray-900">No templates match those filters.</p>
-            <button type="button" onClick={clearFilters} className={`mt-4 rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-black ${FOCUS}`}>Clear filters</button>
+            <button type="button" onClick={clearFilters} className={`mt-4 rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 ${FOCUS}`}>Clear filters</button>
           </div>
         ))}
 
+        {/* Guide & Steps sections (updated to violet) */}
         <section aria-labelledby="pick-title" className="mx-auto mt-24 max-w-4xl">
-          <p className="mb-2 text-sm font-bold uppercase tracking-wider text-emerald-700">Not sure?</p>
-          <h2 id="pick-title" className="text-3xl font-extrabold tracking-tight text-gray-900">Which template should you pick?</h2>
+          <p className="mb-2 text-sm font-bold uppercase tracking-wider text-violet-700">Not sure?</p>
+          <h2 id="pick-title" className="text-3xl font-extrabold tracking-tight text-[#11112B]">Which template should you pick?</h2>
           <dl className="mt-8 divide-y divide-gray-200 border-y border-gray-200">
             {GUIDE.map((g) => (
               <div key={g.when} className="grid gap-2 py-5 md:grid-cols-5 md:gap-6">
                 <dt className="font-semibold text-gray-900 md:col-span-2">{g.when}</dt>
                 <dd className="md:col-span-3">
-                  <span className="font-semibold text-emerald-800">{g.pick}.</span>{" "}
+                  <span className="font-semibold text-violet-700">{g.pick}.</span>{" "}
                   <span className="text-gray-600">{g.why}</span>
                 </dd>
               </div>
@@ -368,22 +382,16 @@ export default function ResumeTemplates({ isPro = false, proEnabled = false, upg
         </section>
 
         <section aria-labelledby="use-title" className="mx-auto mt-20 max-w-4xl">
-          <h2 id="use-title" className="text-3xl font-extrabold tracking-tight text-gray-900">Using a template well</h2>
+          <h2 id="use-title" className="text-3xl font-extrabold tracking-tight text-[#11112B]">Using a template well</h2>
           <ol className="mt-8 grid gap-8 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t-2 border-gray-900 pt-4">
-                <p className="mb-1 text-sm font-bold text-emerald-700">Step {i + 1}</p>
+              <li key={s.title} className="border-t-2 border-violet-100 pt-4">
+                <p className="mb-1 text-sm font-bold text-violet-700">Step {i + 1}</p>
                 <h3 className="text-lg font-semibold text-gray-900">{s.title}</h3>
                 <p className="mt-1 text-gray-600">{s.text}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-10 text-gray-700">
-            Need help with what to write?{" "}
-            <Link to="/resources" className={`inline-flex items-center gap-1 rounded font-semibold text-emerald-800 hover:underline ${FOCUS}`}>
-              Read our resume guides <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          </p>
         </section>
       </div>
     </main>
