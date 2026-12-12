@@ -5,13 +5,13 @@ import FilterSidebar from "../component/FilterSidebar";
 import { JobCardSkeleton, EmptyState, ErrorState } from "../component/States";
 import { MOCK_JOBS } from "../data/jobs";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 
 /* =====================================================================
-   BACKEND CONTRACT
+   BACKEND CONTRACT (unchanged)
    ===================================================================== */
 
-const USE_MOCK = false; 
+const USE_MOCK = false;
 const API_BASE = "http://localhost:4000";
 const PAGE_SIZE = 10;
 
@@ -29,9 +29,10 @@ function searchMock(filters, sort, page) {
     results = results.filter((j) => j.title.toLowerCase().includes(q) || j.company_name.toLowerCase().includes(q));
   }
   if (filters.loc) results = results.filter((j) => j.location.toLowerCase().includes(filters.loc.toLowerCase()));
-  if (filters.remote === true) results = results.filter((j) => j.remote);
-  if (filters.remote === false) results = results.filter((j) => !j.remote);
+  if (filters.arrangement) results = results.filter((j) => j.work_arrangement === filters.arrangement);
+  else if (filters.remote === true) results = results.filter((j) => j.remote);
   if (filters.seniority) results = results.filter((j) => j.experience_level === filters.seniority);
+  if (filters.jobType) results = results.filter((j) => j.job_type === filters.jobType);
   if (filters.postedWithin) {
     const cutoff = Date.now() - parseInt(filters.postedWithin, 10) * 8.64e7;
     results = results.filter((j) => new Date(j.posted_at).getTime() >= cutoff);
@@ -67,7 +68,8 @@ const jobsApi = {
 
 /* ============================= helpers ============================= */
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
+const FONT = { fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" };
 
 const CSS = `
 @keyframes jb-slide { from { transform: translateX(100%); } to { transform: none; } }
@@ -78,10 +80,11 @@ const CSS = `
 `;
 
 const PRESETS = [
-  { label: "Remote", patch: { remote: true } },
+  { label: "Remote", patch: { arrangement: "remote", remote: true } },
   { label: "Engineering", patch: { q: "engineer" } },
   { label: "Design", patch: { q: "design" } },
   { label: "Marketing", patch: { q: "marketing" } },
+  { label: "Finance", patch: { q: "finance" } },
 ];
 
 function readSaved() {
@@ -132,13 +135,14 @@ function Pagination({ page, totalPages, onChange }) {
   const to = Math.min(totalPages, page + 2);
   const numbers = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const btn = `flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-semibold transition ${FOCUS}`;
+  const idle = "border-[#E8EAF3] bg-white text-[#4B5068] hover:border-[#D3C9FF] hover:bg-[#F1EDFF]";
 
   return (
-    <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-2">
-      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Previous page">
+    <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+      <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} className={`${btn} ${idle} disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Previous page">
         <ChevronLeft className="h-4 w-4" aria-hidden />
       </button>
-      {from > 1 && <span className="px-1 text-gray-500" aria-hidden>…</span>}
+      {from > 1 && <span className="px-1 text-[#777D91]" aria-hidden>…</span>}
       {numbers.map((n) => (
         <button
           key={n}
@@ -146,13 +150,13 @@ function Pagination({ page, totalPages, onChange }) {
           onClick={() => onChange(n)}
           aria-current={n === page ? "page" : undefined}
           aria-label={`Page ${n}`}
-          className={`${btn} ${n === page ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50"}`}
+          className={`${btn} ${n === page ? "border-[#6845F5] bg-[#6845F5] text-white shadow-[0_6px_16px_-6px_rgba(104,69,245,.6)]" : idle}`}
         >
           {n}
         </button>
       ))}
-      {to < totalPages && <span className="px-1 text-gray-500" aria-hidden>…</span>}
-      <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className={`${btn} border-gray-200 bg-white text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Next page">
+      {to < totalPages && <span className="px-1 text-[#777D91]" aria-hidden>…</span>}
+      <button type="button" onClick={() => onChange(page + 1)} disabled={page === totalPages} className={`${btn} ${idle} disabled:cursor-not-allowed disabled:opacity-40`} aria-label="Next page">
         <ChevronRight className="h-4 w-4" aria-hidden />
       </button>
     </nav>
@@ -192,20 +196,20 @@ function FilterDrawer({ open, onClose, returnFocusRef, resultCount, onClear, act
 
   return (
     <div className="fixed inset-0 z-[60] flex lg:hidden">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose} aria-hidden />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="filters-title" className="jb-slide relative ml-auto flex h-full w-full max-w-xs flex-col bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-4">
-          <h2 id="filters-title" className="text-lg font-bold text-gray-900">Filters</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close filters" className={`flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 ${FOCUS}`}>
+      <div className="fixed inset-0 bg-[#10152E]/50 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="filters-title" className="jb-slide relative ml-auto flex h-full w-full max-w-sm flex-col bg-white shadow-2xl" style={FONT}>
+        <div className="flex items-center justify-between border-b border-[#EEF0F7] px-5 py-4">
+          <h2 id="filters-title" className="text-lg font-extrabold text-[#171A2E]">Filters</h2>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close filters" className={`flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F8FC] text-[#4B5068] hover:bg-[#EEF0F7] ${FOCUS}`}>
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-6">{children}</div>
-        <div className="flex gap-3 border-t border-gray-100 px-4 py-4">
+        <div className="flex-1 overflow-y-auto px-5 py-6">{children}</div>
+        <div className="flex gap-3 border-t border-[#EEF0F7] px-5 py-4">
           {activeCount > 0 && (
-            <button type="button" onClick={onClear} className={`rounded-xl border border-gray-300 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 ${FOCUS}`}>Clear</button>
+            <button type="button" onClick={onClear} className={`rounded-xl border border-[#E8EAF3] px-4 py-3 text-sm font-semibold text-[#4B5068] hover:bg-[#F7F8FC] ${FOCUS}`}>Clear</button>
           )}
-          <button type="button" onClick={onClose} className={`flex-1 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 ${FOCUS}`}>
+          <button type="button" onClick={onClose} className={`flex-1 rounded-xl bg-[#6845F5] px-6 py-3 text-sm font-bold text-white shadow-[0_6px_16px_-6px_rgba(104,69,245,.6)] hover:bg-[#5936E0] ${FOCUS}`}>
             {resultCount != null ? `Show ${resultCount.toLocaleString()} ${resultCount === 1 ? "job" : "jobs"}` : "Show results"}
           </button>
         </div>
@@ -218,6 +222,8 @@ const SORTS = [
   { id: "recent", label: "Most recent" },
   { id: "salary", label: "Highest salary" },
 ];
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ============================= page ============================= */
 
@@ -265,16 +271,17 @@ export default function Jobs() {
 
   const chips = useMemo(() => {
     const out = [];
-    if (filters.remote === true) out.push({ key: "remote", label: "Remote", clear: { remote: undefined } });
-    if (filters.remote === false) out.push({ key: "onsite", label: "On-site", clear: { remote: undefined } });
-    if (filters.seniority) out.push({ key: "seniority", label: filters.seniority, clear: { seniority: "" } });
-    if (filters.postedWithin) out.push({ key: "posted", label: `Last ${filters.postedWithin} days`, clear: { postedWithin: "" } });
+    if (filters.arrangement) out.push({ key: "arr", label: cap(filters.arrangement), clear: { arrangement: "", remote: undefined } });
+    else if (filters.remote === true) out.push({ key: "remote", label: "Remote", clear: { remote: undefined } });
+    if (filters.seniority) out.push({ key: "seniority", label: cap(filters.seniority), clear: { seniority: "" } });
+    if (filters.jobType) out.push({ key: "jobType", label: cap(filters.jobType), clear: { jobType: "" } });
+    if (filters.postedWithin) out.push({ key: "posted", label: `Last ${filters.postedWithin} ${filters.postedWithin === "1" ? "day" : "days"}`, clear: { postedWithin: "" } });
     if (filters.minSalary) out.push({ key: "salary", label: `Min ${Number(filters.minSalary).toLocaleString()}`, clear: { minSalary: "" } });
     return out;
   }, [filters]);
 
   const clearFilters = () =>
-    updateFilters({ remote: undefined, seniority: "", postedWithin: "", minSalary: "" });
+    updateFilters({ remote: undefined, arrangement: "", seniority: "", jobType: "", postedWithin: "", minSalary: "" });
 
   const goToPage = (p) => {
     updateFilters({ page: p });
@@ -293,47 +300,43 @@ export default function Jobs() {
   const to = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <main id="main" className="min-h-screen bg-slate-50">
+    <main id="main" className="min-h-screen bg-[#F7F8FC] text-[#171A2E]" style={FONT}>
       <style>{CSS}</style>
 
       {/* ---------- Hero ---------- */}
-      <header className="relative overflow-hidden bg-slate-900 pb-14 pt-28 text-white">
+      <header className="relative overflow-hidden bg-gradient-to-b from-[#E9E3FF] via-[#F1EDFF] to-[#F7F8FC] pb-12 pt-14">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-indigo-500/20 blur-3xl" />
-          <div className="absolute -right-16 top-10 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+          <div className="absolute -left-20 -top-24 h-80 w-80 rounded-full bg-[#6845F5]/15 blur-3xl" />
+          <div className="absolute -right-24 top-4 h-72 w-72 rounded-full bg-[#B7A4FF]/30 blur-3xl" />
         </div>
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-indigo-100">
-            <Sparkles className="h-3.5 w-3.5 text-indigo-300" aria-hidden /> Discover global & remote roles
-          </p>
-          <h1 className="mt-4 max-w-2xl text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Find work you’ll <span className="text-indigo-400">actually want</span>.
+          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.1] tracking-tight text-[#10152E] sm:text-5xl lg:text-[3.5rem]">
+            Find work you’ll actually love.
           </h1>
-          <p className="mt-3 max-w-xl text-base text-slate-300 sm:text-lg">
-            Search open roles by title, skill or company, then narrow them down to what fits your life.
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#4B5068] sm:text-lg">
+            Discover exciting opportunities, connect with leading companies, and take the next step in your career.
           </p>
 
-          <form role="search" onSubmit={submitSearch} className="mt-8 flex max-w-4xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/30 sm:flex-row sm:items-center sm:gap-1">
+          <form role="search" onSubmit={submitSearch} className="mt-8 flex max-w-4xl flex-col gap-2 rounded-2xl border border-white bg-white p-2 shadow-[0_24px_48px_-20px_rgba(104,69,245,.35)] sm:flex-row sm:items-center sm:gap-1">
             <label htmlFor="job-q" className="sr-only">Job title, skill or company</label>
-            <div className="flex flex-1 items-center gap-3 rounded-xl bg-gray-50 px-4 sm:bg-transparent">
-              <Search className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
-              <input id="job-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Job title, skill, or company" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-gray-900 outline-none placeholder:text-gray-500" />
+            <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#F7F8FC] px-4 sm:bg-transparent">
+              <Search className="h-5 w-5 shrink-0 text-[#6845F5]" aria-hidden />
+              <input id="job-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Job title, skill, or company" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-[#171A2E] outline-none placeholder:text-[#777D91]" />
             </div>
-            <div className="hidden h-8 w-px bg-gray-200 sm:block" aria-hidden />
+            <div className="hidden h-8 w-px bg-[#E8EAF3] sm:block" aria-hidden />
             <label htmlFor="job-loc" className="sr-only">City or remote</label>
-            <div className="flex flex-1 items-center gap-3 rounded-xl bg-gray-50 px-4 sm:bg-transparent">
-              <MapPin className="h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
-              <input id="job-loc" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="City or “Remote”" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-gray-900 outline-none placeholder:text-gray-500" />
+            <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#F7F8FC] px-4 sm:bg-transparent">
+              <MapPin className="h-5 w-5 shrink-0 text-[#6845F5]" aria-hidden />
+              <input id="job-loc" value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="City or “Remote”" autoComplete="off" className="w-full bg-transparent py-3.5 text-base text-[#171A2E] outline-none placeholder:text-[#777D91]" />
             </div>
-            <button type="submit" className={`w-full rounded-xl bg-indigo-600 px-8 py-3.5 text-base font-bold text-white transition hover:bg-indigo-700 sm:w-auto ${FOCUS}`}>Search</button>
+            <button type="submit" className={`w-full rounded-xl bg-[#6845F5] px-8 py-3.5 text-base font-bold text-white shadow-[0_8px_20px_-8px_rgba(104,69,245,.7)] transition hover:bg-[#5936E0] sm:w-auto ${FOCUS}`}>Search jobs</button>
           </form>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-slate-400">Popular:</span>
+            <span className="text-sm font-medium text-[#777D91]">Popular:</span>
             {PRESETS.map((p) => (
-              <button key={p.label} type="button" onClick={() => updateFilters(p.patch)} className={`rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white transition hover:bg-white/20 ${FOCUS}`}>
+              <button key={p.label} type="button" onClick={() => updateFilters(p.patch)} className={`rounded-full border border-[#D9D0FF] bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-[#4A2FC4] transition hover:border-[#6845F5] hover:bg-white ${FOCUS}`}>
                 {p.label}
               </button>
             ))}
@@ -342,14 +345,14 @@ export default function Jobs() {
       </header>
 
       {/* ---------- Results ---------- */}
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
           <aside aria-label="Filters" className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-900">Filters</h2>
+            <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl border border-[#E8EAF3] bg-white p-6 shadow-[0_1px_2px_rgba(16,21,46,.04)]">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-[#171A2E]">Filters</h2>
                 {chips.length > 0 && (
-                  <button type="button" onClick={clearFilters} className={`rounded text-sm font-medium text-indigo-600 hover:underline ${FOCUS}`}>Reset</button>
+                  <button type="button" onClick={clearFilters} className={`rounded text-sm font-semibold text-[#6845F5] hover:underline ${FOCUS}`}>Reset</button>
                 )}
               </div>
               <FilterSidebar filters={filters} setFilters={updateFilters} />
@@ -359,25 +362,28 @@ export default function Jobs() {
           <section ref={resultsRef} aria-labelledby="results-heading" className="scroll-mt-24">
             <h2 id="results-heading" className="sr-only">Search results</h2>
 
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div aria-live="polite">
                 {data && status !== "error" && (
                   total === 0 ? (
-                    <p className="text-lg font-bold text-gray-900">No jobs found</p>
+                    <p className="text-lg font-bold">No jobs found</p>
                   ) : (
                     <>
-                      <p className="text-2xl font-extrabold tracking-tight text-gray-900">
-                        {total.toLocaleString()} {total === 1 ? "job" : "jobs"}
-                        {filters.q && <span className="font-semibold text-gray-500"> for “{filters.q}”</span>}
+                      <p className="text-2xl font-extrabold tracking-tight">
+                        {total.toLocaleString()} {total === 1 ? "job" : "jobs"} available
+                        {filters.q && <span className="font-semibold text-[#777D91]"> for “{filters.q}”</span>}
                       </p>
-                      <p className="text-sm text-gray-500">Showing {from}–{to}</p>
+                      <p className="mt-0.5 text-sm text-[#777D91]">Showing {from}–{to}</p>
                     </>
                   )
+                )}
+                {USE_MOCK && (
+                  <p className="mt-2 inline-block rounded-md bg-[#FFF1DC] px-2.5 py-1 text-xs font-bold text-[#9A5B00]">Demo data — not real vacancies</p>
                 )}
               </div>
 
               <div className="flex items-center gap-3">
-                <div role="radiogroup" aria-label="Sort by" className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
+                <div role="radiogroup" aria-label="Sort by" className="inline-flex rounded-xl border border-[#E8EAF3] bg-white p-1">
                   {SORTS.map((s) => (
                     <button
                       key={s.id}
@@ -385,7 +391,7 @@ export default function Jobs() {
                       role="radio"
                       aria-checked={sort === s.id}
                       onClick={() => { setSort(s.id); updateFilters({ page: 1 }); }}
-                      className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS} ${sort === s.id ? "bg-indigo-600 text-white shadow-sm" : "text-gray-600 hover:bg-gray-100"}`}
+                      className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${FOCUS} ${sort === s.id ? "bg-[#6845F5] text-white shadow-sm" : "text-[#4B5068] hover:bg-[#F1EDFF]"}`}
                     >
                       {s.label}
                     </button>
@@ -396,32 +402,32 @@ export default function Jobs() {
                   ref={filterButtonRef}
                   type="button"
                   onClick={() => setDrawerOpen(true)}
-                  className={`flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 lg:hidden ${FOCUS}`}
+                  className={`flex items-center gap-2 rounded-xl border border-[#E8EAF3] bg-white px-4 py-2.5 text-sm font-semibold text-[#4B5068] hover:bg-[#F1EDFF] lg:hidden ${FOCUS}`}
                 >
                   <SlidersHorizontal className="h-4 w-4" aria-hidden />
                   Filters
-                  {chips.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-xs font-bold text-white">{chips.length}</span>}
+                  {chips.length > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6845F5] px-1.5 text-xs font-bold text-white">{chips.length}</span>}
                 </button>
               </div>
             </div>
 
             {chips.length > 0 && (
-              <ul className="mb-4 flex flex-wrap items-center gap-2" aria-label="Applied filters">
+              <ul className="mb-5 flex flex-wrap items-center gap-2" aria-label="Applied filters">
                 {chips.map((c) => (
                   <li key={c.key}>
-                    <button type="button" onClick={() => updateFilters(c.clear)} aria-label={`Remove filter: ${c.label}`} className={`flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 py-1 pl-3 pr-2 text-sm font-medium text-indigo-900 hover:bg-indigo-100 ${FOCUS}`}>
+                    <button type="button" onClick={() => updateFilters(c.clear)} aria-label={`Remove filter: ${c.label}`} className={`flex items-center gap-1.5 rounded-full border border-[#D9D0FF] bg-[#F1EDFF] py-1.5 pl-3.5 pr-2.5 text-sm font-semibold text-[#4A2FC4] hover:bg-[#E6DFFF] ${FOCUS}`}>
                       {c.label}<X className="h-3.5 w-3.5" aria-hidden />
                     </button>
                   </li>
                 ))}
                 <li>
-                  <button type="button" onClick={clearFilters} className={`rounded text-sm font-medium text-gray-700 underline-offset-2 hover:underline ${FOCUS}`}>Clear all</button>
+                  <button type="button" onClick={clearFilters} className={`rounded px-1 text-sm font-semibold text-[#777D91] hover:text-[#171A2E] hover:underline ${FOCUS}`}>Clear all</button>
                 </li>
               </ul>
             )}
 
             {firstLoad && (
-              <div className="space-y-3" role="status" aria-label="Loading jobs">
+              <div className="space-y-4" role="status" aria-label="Loading jobs">
                 {Array.from({ length: 5 }).map((_, i) => <JobCardSkeleton key={i} />)}
               </div>
             )}
@@ -434,7 +440,7 @@ export default function Jobs() {
 
             {data && status !== "error" && data.jobs.length > 0 && (
               <>
-                <ul aria-busy={refetching} className={`divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-opacity ${refetching ? "opacity-60" : ""}`}>
+                <ul aria-busy={refetching} className={`space-y-4 transition-opacity ${refetching ? "opacity-60" : ""}`}>
                   {data.jobs.map((job, i) => (
                     <li key={job.id} className="jb-rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                       <JobRow job={job} saved={saved.includes(job.id)} onSave={toggleSave} />
