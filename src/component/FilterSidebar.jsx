@@ -1,59 +1,37 @@
 // src/component/FilterSidebar.jsx
-export default function FilterSidebar({ filters, setFilters }) {
-  
-  // Helper to clear all filters at once
-  const clearAll = () => {
-    setFilters({
-      remote: "",
-      postedWithin: "",
-      seniority: "",
-      minSalary: "",
-    });
-  };
+// Pure filter groups. The heading, "Reset" button and sticky wrapper live in Jobs.jsx
+// (desktop panel + mobile drawer), so this file no longer duplicates them.
 
-  const hasActiveFilters = 
-    filters.remote !== "" || 
-    filters.postedWithin !== "" || 
-    filters.seniority !== "" || 
-    filters.minSalary !== "";
+const ARRANGEMENTS = [
+  ["Any", ""],
+  ["Remote", "remote"],
+  ["Hybrid", "hybrid"],
+  ["On-site", "on-site"],
+];
+const POSTED = [["Past 24 hours", "1"], ["Past 3 days", "3"], ["Past 7 days", "7"], ["Past 30 days", "30"]];
+const LEVELS = ["entry", "mid", "senior", "lead"];
+const TYPES = [["Full-time", "full-time"], ["Part-time", "part-time"], ["Contract", "contract"], ["Internship", "internship"]];
+
+export default function FilterSidebar({ filters, setFilters }) {
+  const minSalary = parseInt(filters.minSalary, 10) || 0;
 
   return (
-    <div className="sticky top-20 space-y-6">
-      
-      {/* Header with Clear All */}
-      <div className="flex items-center justify-between border-b border-gray-100 pb-4">
-        <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wider">Filters</h2>
-        {hasActiveFilters && (
-          <button onClick={clearAll} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline">
-            Clear all
-          </button>
-        )}
-      </div>
-
-      {/* Work Arrangement */}
+    <div className="divide-y divide-[#EEF0F7]">
       <Group title="Work arrangement">
-        {/* Changed to Radio buttons because Remote and On-site are mutually exclusive */}
-        {[
-          ["All", filters.remote === ""],
-          ["Remote", filters.remote === true],
-          ["On-site / Hybrid", filters.remote === false],
-        ].map(([label, checked]) => (
+        {ARRANGEMENTS.map(([label, value]) => (
           <Radio
             key={label}
             name="remote"
             label={label}
-            checked={checked}
-            onChange={() => {
-              if (label === "All") setFilters({ remote: "" });
-              else setFilters({ remote: label === "Remote" });
-            }}
+            checked={(filters.arrangement || (filters.remote === true ? "remote" : "")) === value}
+            // `remote` is still sent so a backend that only knows `remote` keeps working
+            onChange={() => setFilters({ arrangement: value, remote: value === "remote" ? true : undefined })}
           />
         ))}
       </Group>
 
-      {/* Posted */}
       <Group title="Date posted">
-        {[["24 hours", "1"], ["3 days", "3"], ["7 days", "7"], ["30 days", "30"]].map(([label, value]) => (
+        {POSTED.map(([label, value]) => (
           <Radio
             key={value}
             name="postedWithin"
@@ -64,9 +42,8 @@ export default function FilterSidebar({ filters, setFilters }) {
         ))}
       </Group>
 
-      {/* Seniority */}
       <Group title="Experience level">
-        {["entry", "mid", "senior", "lead"].map((level) => (
+        {LEVELS.map((level) => (
           <Radio
             key={level}
             name="seniority"
@@ -77,79 +54,54 @@ export default function FilterSidebar({ filters, setFilters }) {
         ))}
       </Group>
 
-      {/* Salary */}
+      <Group title="Employment type">
+        {TYPES.map(([label, value]) => (
+          <Radio
+            key={value}
+            name="jobType"
+            label={label}
+            checked={filters.jobType === value}
+            onChange={() => setFilters({ jobType: filters.jobType === value ? "" : value })}
+          />
+        ))}
+      </Group>
+
       <Group title="Minimum salary">
         <input
-          type="range" 
-          min="0" 
-          max="20000000" // Set high enough to cover Naira (e.g., ₦20M)
+          type="range"
+          min="0"
+          max="20000000"
           step="500000"
-          value={filters.minSalary || 0}
+          value={minSalary}
+          aria-label="Minimum salary"
           onChange={(e) => setFilters({ minSalary: e.target.value === "0" ? "" : e.target.value })}
-          className="w-full accent-emerald-600"
+          className="w-full accent-[#6845F5]"
         />
-        <div className="mt-2 flex items-center justify-between text-xs text-gray-500 font-medium">
+        <div className="mt-2 flex items-center justify-between text-xs font-medium text-[#777D91]">
           <span>Any</span>
-          <span className="rounded bg-gray-100 px-2 py-1 text-gray-700">
-            {/* Format logic: If it's over 1,000,000 assume Naira, else Dollars */}
-            {!filters.minSalary ? "Any" : 
-             parseInt(filters.minSalary) >= 1000000 
-               ? `₦${(parseInt(filters.minSalary) / 1000000).toFixed(1)}M+`
-               : `$${(parseInt(filters.minSalary) / 1000).toFixed(0)}k+`
-            }
+          <span className="rounded-md bg-[#F1EDFF] px-2 py-1 text-[#4A2FC4]">
+            {!minSalary ? "Any" : minSalary >= 1_000_000 ? `${(minSalary / 1e6).toFixed(1)}M+` : `${(minSalary / 1000).toFixed(0)}k+`}
           </span>
         </div>
+        <p className="mt-2 text-xs text-[#777D91]">Compared against the top of each job’s salary range.</p>
       </Group>
     </div>
   );
 }
 
-/* ---------------- Sub-components ---------------- */
-
 const Group = ({ title, children }) => (
-  <fieldset className="border-none p-0 m-0">
-    <legend className="mb-3 text-sm font-semibold text-gray-900">{title}</legend>
+  <fieldset className="m-0 border-0 px-0 py-5 first:pt-0 last:pb-0">
+    <legend className="mb-3 text-sm font-bold text-[#171A2E]">{title}</legend>
     <div className="space-y-2.5">{children}</div>
   </fieldset>
 );
 
 const Radio = ({ name, label, checked, onChange }) => (
-  <label className="group flex cursor-pointer items-center gap-2.5">
-    {/* Native input, hidden visually but accessible to keyboard/screen readers */}
-    <input
-      type="radio"
-      name={name}
-      checked={checked}
-      onChange={onChange}
-      className="peer sr-only"
-    />
-    {/* Custom visually styled radio */}
-    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-gray-300 transition-colors peer-checked:border-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/50 peer-focus-visible:ring-offset-1 group-hover:border-emerald-400">
-      {checked && <span className="h-2 w-2 rounded-full bg-emerald-500" />}
+  <label className="group flex cursor-pointer items-center gap-3">
+    <input type="radio" name={name} checked={!!checked} onChange={onChange} className="peer sr-only" />
+    <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 border-[#CBD0E1] transition-colors group-hover:border-[#6845F5] peer-checked:border-[#6845F5] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#6845F5]">
+      {checked && <span className="h-2 w-2 rounded-full bg-[#6845F5]" />}
     </span>
-    <span className="text-sm text-gray-700 transition-colors group-hover:text-gray-900">
-      {label}
-    </span>
-  </label>
-);
-
-const Checkbox = ({ label, checked, onChange }) => (
-  <label className="group flex cursor-pointer items-center gap-2.5">
-    <input
-      type="checkbox"
-      checked={checked}
-      onChange={onChange}
-      className="peer sr-only"
-    />
-    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-gray-300 transition-colors peer-checked:border-emerald-500 peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/50 peer-focus-visible:ring-offset-1 group-hover:border-emerald-400">
-      {checked && (
-        <svg viewBox="0 0 24 24" className="h-3 w-3 text-white" fill="none" stroke="currentColor" strokeWidth="3">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      )}
-    </span>
-    <span className="text-sm text-gray-700 transition-colors group-hover:text-gray-900">
-      {label}
-    </span>
+    <span className={`text-sm transition-colors ${checked ? "font-semibold text-[#171A2E]" : "text-[#4B5068] group-hover:text-[#171A2E]"}`}>{label}</span>
   </label>
 );
