@@ -1,246 +1,269 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { 
-  Download, Save, Plus, Trash2, ArrowLeft, Mail, Phone, MapPin, 
-  Linkedin, Globe, Briefcase, GraduationCap, Code 
-} from "lucide-react";
+import { Download, Save, Plus, Trash2, Mail, Phone, MapPin, Linkedin, Globe, Briefcase, GraduationCap, Code, User, Eye, Pencil } from "lucide-react";
+
+const STORAGE_KEY = "jobflow_resume";
+const FONT = { fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" };
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
+const INPUT = "w-full rounded-xl border border-[#E8EAF3] bg-white px-3.5 py-2.5 text-sm text-[#171A2E] outline-none transition placeholder:text-[#9AA0B6] focus:border-[#6845F5] focus:ring-4 focus:ring-[#6845F5]/10";
+const PAPER_PX = 794; // 210mm at 96dpi
+
+const SAMPLE = {
+  name: "Alex Johnson",
+  title: "Senior Frontend Engineer",
+  email: "alex@example.com",
+  phone: "+234 800 000 0000",
+  location: "Lagos, Nigeria",
+  website: "alexj.dev",
+  linkedin: "linkedin.com/in/alexj",
+  summary: "Frontend engineer with 5+ years of experience building fast, accessible web applications with React and TypeScript.",
+  experience: [{ id: 1, role: "Senior Frontend Engineer", company: "Example Co", dates: "Jan 2022 - Present", desc: "Led a team of 4 to rebuild the core dashboard, improving load times by 40%.\nBuilt a design system used across 3 products." }],
+  education: [{ id: 1, degree: "BSc Computer Science", school: "Example University", dates: "2015 - 2019", desc: "First Class Honours" }],
+  skills: "React, TypeScript, Next.js, Tailwind CSS, Node.js, GraphQL, Figma",
+};
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") return { ...SAMPLE, ...saved };
+  } catch { /* fall through */ }
+  return SAMPLE;
+}
+
+const PRINT_CSS = `
+@media print {
+  @page { size: A4; margin: 0; }
+  header, footer, [data-sonner-toaster], .rb-no-print { display: none !important; }
+  body { background: #fff !important; }
+  .rb-root { display: block !important; height: auto !important; overflow: visible !important; }
+  .rb-preview { display: block !important; width: auto !important; height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .rb-paper { zoom: 1 !important; width: 210mm !important; box-shadow: none !important; margin: 0 !important; }
+}
+`;
+
+const Field = ({ label, className = "", children }) => (
+  <label className={`block ${className}`}>
+    <span className="mb-1.5 block text-xs font-semibold text-[#4B5068]">{label}</span>
+    {children}
+  </label>
+);
+
+const Section = ({ icon: Icon, title, action, children }) => (
+  <section className="space-y-4">
+    <div className="flex items-center justify-between">
+      <h2 className="flex items-center gap-2 text-base font-extrabold text-[#171A2E]">
+        {Icon && <Icon className="h-5 w-5 text-[#6845F5]" aria-hidden />}{title}
+      </h2>
+      {action}
+    </div>
+    {children}
+  </section>
+);
 
 export default function ResumeBuilder() {
-  const navigate = useNavigate();
-  const [saving, setSaving] = useState(false);
-  
-  // The Resume State
-  const [resume, setResume] = useState({
-    name: "Alex Johnson",
-    title: "Senior Frontend Engineer",
-    email: "alex@example.com",
-    phone: "+234 800 000 0000",
-    location: "Lagos, Nigeria",
-    website: "alexj.dev",
-    linkedin: "linkedin.com/in/alexj",
-    summary: "Passionate software engineer with 5+ years of experience building scalable web applications. Expert in React, TypeScript, and modern UI/UX design.",
-    experience: [
-      { id: 1, role: "Senior Frontend Engineer", company: "Vantage", dates: "Jan 2022 - Present", desc: "Led a team of 4 to rebuild the core dashboard, improving load times by 40%.\nImplemented design system used across 3 products." }
-    ],
-    education: [
-      { id: 1, degree: "BSc Computer Science", school: "University of Lagos", dates: "2015 - 2019", desc: "First Class Honours" }
-    ],
-    skills: "React, TypeScript, Next.js, Tailwind CSS, Node.js, GraphQL, Figma"
-  });
+  const [resume, setResume] = useState(load);
+  const [tab, setTab] = useState("edit"); // mobile only
+  const [saved, setSaved] = useState(true);
+  const [scale, setScale] = useState(1);
+  const previewRef = useRef(null);
+  const first = useRef(true);
 
-  // Load from localStorage on mount (Simulating DB)
+  useEffect(() => { document.title = "Resume builder | JobFlow"; }, []);
+
+  // autosave (this device only)
   useEffect(() => {
-    const saved = localStorage.getItem("jobflow_resume");
-    if (saved) {
-      try { setResume(JSON.parse(saved)); } catch (e) {}
+    if (first.current) { first.current = false; return; }
+    setSaved(false);
+    const t = setTimeout(() => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(resume)); setSaved(true); } catch { /* storage full or blocked */ }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [resume]);
+
+  // fit the A4 sheet into the preview pane
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!el) return;
+    const fit = () => setScale(Math.min(1, (el.clientWidth - 32) / PAPER_PX) || 1);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [tab]);
+
+  const set = (patch) => setResume((r) => ({ ...r, ...patch }));
+  const onChange = (e) => set({ [e.target.name]: e.target.value });
+
+  const list = (key, blank) => ({
+    add: () => setResume((r) => ({ ...r, [key]: [...r[key], { id: Date.now(), ...blank }] })),
+    update: (id, field, val) => setResume((r) => ({ ...r, [key]: r[key].map((x) => (x.id === id ? { ...x, [field]: val } : x)) })),
+    remove: (id) => setResume((r) => ({ ...r, [key]: r[key].filter((x) => x.id !== id) })),
+  });
+  const exp = list("experience", { role: "", company: "", dates: "", desc: "" });
+  const edu = list("education", { degree: "", school: "", dates: "", desc: "" });
+
+  const saveNow = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(resume));
+      setSaved(true);
+      toast.success("Resume saved on this device");
+    } catch {
+      toast.error("Couldn’t save. Your browser may be blocking storage.");
     }
-  }, []);
-
-  const handleChange = (e) => setResume({ ...resume, [e.target.name]: e.target.value });
-
-  const handleSave = () => {
-    setSaving(true);
-    setTimeout(() => {
-      localStorage.setItem("jobflow_resume", JSON.stringify(resume));
-      setSaving(false);
-      toast.success("Resume saved to your profile!");
-    }, 600);
   };
 
-  // --- Experience Handlers ---
-  const addExp = () => setResume({ ...resume, experience: [...resume.experience, { id: Date.now(), role: "", company: "", dates: "", desc: "" }] });
-  const updateExp = (id, field, val) => setResume({ ...resume, experience: resume.experience.map(e => e.id === id ? { ...e, [field]: val } : e) });
-  const removeExp = (id) => setResume({ ...resume, experience: resume.experience.filter(e => e.id !== id) });
-
-  // --- Education Handlers ---
-  const addEdu = () => setResume({ ...resume, education: [...resume.education, { id: Date.now(), degree: "", school: "", dates: "", desc: "" }] });
-  const updateEdu = (id, field, val) => setResume({ ...resume, education: resume.education.map(e => e.id === id ? { ...e, [field]: val } : e) });
-  const removeEdu = (id) => setResume({ ...resume, education: resume.education.filter(e => e.id !== id) });
-
-  const handlePrint = () => {
-    window.print();
+  const download = () => {
+    setTab("preview");
+    toast("In the print window, choose “Save as PDF”.");
+    setTimeout(() => window.print(), 300);
   };
+
+  const skills = resume.skills.split(",").map((s) => s.trim()).filter(Boolean);
 
   return (
-    <div className="flex h-screen bg-gray-100 pt-16">
-      
-      {/* ================= LEFT: EDITOR ================= */}
-      <div className="w-1/2 h-full overflow-y-auto bg-white border-r border-gray-200 p-8 print:hidden custom-scrollbar">
-        <div className="max-w-xl mx-auto space-y-8 pb-20">
-          
-          {/* Header Actions */}
-          <div className="flex items-center justify-between border-b pb-4">
+    <div className="rb-root flex h-[calc(100dvh-4rem)] flex-col bg-[#F7F8FC] text-[#171A2E] lg:flex-row" style={FONT}>
+      <style>{PRINT_CSS}</style>
+
+      {/* mobile tab switch */}
+      <div role="tablist" aria-label="Resume view" className="rb-no-print grid grid-cols-2 gap-1 border-b border-[#E8EAF3] bg-white p-2 lg:hidden">
+        {[["edit", "Edit", Pencil], ["preview", "Preview", Eye]].map(([id, label, Icon]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold ${FOCUS} ${tab === id ? "bg-[#6845F5] text-white" : "text-[#4B5068] hover:bg-[#F1EDFF]"}`}>
+            <Icon className="h-4 w-4" aria-hidden />{label}
+          </button>
+        ))}
+      </div>
+
+      {/* ================= EDITOR ================= */}
+      <div className={`rb-no-print rb-editor min-h-0 flex-1 overflow-y-auto border-[#E8EAF3] bg-white p-5 sm:p-8 lg:w-1/2 lg:flex-none lg:border-r ${tab === "edit" ? "block" : "hidden lg:block"}`}>
+        <div className="mx-auto max-w-xl space-y-9 pb-16">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF0F7] pb-5">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Resume Builder</h1>
-              <p className="text-sm text-gray-500">Create a stunning, ATS-friendly resume.</p>
+              <h1 className="text-2xl font-extrabold tracking-tight">Resume builder</h1>
+              <p className="mt-0.5 text-sm text-[#777D91]" aria-live="polite">{saved ? "All changes saved on this device" : "Saving…"}</p>
             </div>
             <div className="flex gap-2">
-              <button onClick={handleSave} disabled={saving} className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-gray-50 transition">
-                <Save className="h-4 w-4" /> {saving ? "Saving..." : "Save"}
-              </button>
-              <button onClick={handlePrint} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-md shadow-emerald-500/20 hover:bg-emerald-700 transition">
-                <Download className="h-4 w-4" /> Download PDF
-              </button>
+              <button onClick={saveNow} className={`flex items-center gap-2 rounded-xl border border-[#E8EAF3] bg-white px-4 py-2.5 text-sm font-bold text-[#4B5068] hover:bg-[#F7F8FC] ${FOCUS}`}><Save className="h-4 w-4" aria-hidden />Save</button>
+              <button onClick={download} className={`flex items-center gap-2 rounded-xl bg-[#6845F5] px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(104,69,245,.7)] hover:bg-[#5936E0] ${FOCUS}`}><Download className="h-4 w-4" aria-hidden />Download PDF</button>
             </div>
           </div>
 
-          {/* Personal Details */}
-          <section className="space-y-4">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><Briefcase className="h-5 w-5 text-emerald-600" /> Personal Details</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <input name="name" value={resume.name} onChange={handleChange} placeholder="Full Name" className="col-span-2 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="title" value={resume.title} onChange={handleChange} placeholder="Target Job Title" className="col-span-2 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="email" value={resume.email} onChange={handleChange} placeholder="Email" className="border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="phone" value={resume.phone} onChange={handleChange} placeholder="Phone" className="border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="location" value={resume.location} onChange={handleChange} placeholder="Location (e.g. Lagos, NG)" className="border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="website" value={resume.website} onChange={handleChange} placeholder="Portfolio Website" className="border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <input name="linkedin" value={resume.linkedin} onChange={handleChange} placeholder="LinkedIn URL" className="col-span-2 border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <Section icon={User} title="Personal details">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Full name" className="sm:col-span-2"><input name="name" value={resume.name} onChange={onChange} className={INPUT} autoComplete="name" /></Field>
+              <Field label="Target job title" className="sm:col-span-2"><input name="title" value={resume.title} onChange={onChange} className={INPUT} /></Field>
+              <Field label="Email"><input name="email" type="email" value={resume.email} onChange={onChange} className={INPUT} autoComplete="email" /></Field>
+              <Field label="Phone"><input name="phone" value={resume.phone} onChange={onChange} className={INPUT} autoComplete="tel" /></Field>
+              <Field label="Location"><input name="location" value={resume.location} onChange={onChange} placeholder="Lagos, NG" className={INPUT} /></Field>
+              <Field label="Portfolio website"><input name="website" value={resume.website} onChange={onChange} className={INPUT} /></Field>
+              <Field label="LinkedIn" className="sm:col-span-2"><input name="linkedin" value={resume.linkedin} onChange={onChange} className={INPUT} /></Field>
             </div>
-          </section>
+          </Section>
 
-          {/* Summary */}
-          <section className="space-y-4">
-            <h2 className="text-lg font-bold text-gray-900">Professional Summary</h2>
-            <textarea name="summary" value={resume.summary} onChange={handleChange} rows={4} placeholder="A brief 2-3 sentence summary of your expertise..." className="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </section>
+          <Section title="Professional summary">
+            <textarea name="summary" aria-label="Professional summary" value={resume.summary} onChange={onChange} rows={4} placeholder="Two or three sentences on your experience and strengths" className={INPUT} />
+          </Section>
 
-          {/* Experience */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><Briefcase className="h-5 w-5 text-emerald-600" /> Experience</h2>
-              <button onClick={addExp} className="text-emerald-600 text-sm font-semibold flex items-center gap-1 hover:underline"><Plus className="h-4 w-4" /> Add Role</button>
-            </div>
-            {resume.experience.map((exp) => (
-              <div key={exp.id} className="p-5 border border-gray-200 rounded-xl bg-gray-50 relative group">
-                <button onClick={() => removeExp(exp.id)} className="absolute top-4 right-4 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>
-                <div className="grid grid-cols-2 gap-3 mb-3">
-                  <input value={exp.role} onChange={(e) => updateExp(exp.id, 'role', e.target.value)} placeholder="Job Title" className="border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium" />
-                  <input value={exp.company} onChange={(e) => updateExp(exp.id, 'company', e.target.value)} placeholder="Company" className="border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium" />
-                  <input value={exp.dates} onChange={(e) => updateExp(exp.id, 'dates', e.target.value)} placeholder="Dates (e.g. Jan 2020 - Present)" className="col-span-2 border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+          <Section icon={Briefcase} title="Experience" action={<button onClick={exp.add} className={`flex items-center gap-1 rounded text-sm font-bold text-[#6845F5] hover:underline ${FOCUS}`}><Plus className="h-4 w-4" aria-hidden />Add role</button>}>
+            {resume.experience.map((x) => (
+              <div key={x.id} className="relative space-y-3 rounded-2xl border border-[#E8EAF3] bg-[#F7F8FC] p-5">
+                <button onClick={() => exp.remove(x.id)} aria-label={`Remove ${x.role || "this role"}`} className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA0B6] hover:bg-[#FDECEC] hover:text-[#E5484D] ${FOCUS}`}><Trash2 className="h-4 w-4" aria-hidden /></button>
+                <div className="grid grid-cols-1 gap-3 pr-8 sm:grid-cols-2 sm:pr-0">
+                  <Field label="Job title"><input value={x.role} onChange={(e) => exp.update(x.id, "role", e.target.value)} className={INPUT} /></Field>
+                  <Field label="Company"><input value={x.company} onChange={(e) => exp.update(x.id, "company", e.target.value)} className={INPUT} /></Field>
+                  <Field label="Dates" className="sm:col-span-2"><input value={x.dates} onChange={(e) => exp.update(x.id, "dates", e.target.value)} placeholder="Jan 2020 - Present" className={INPUT} /></Field>
                 </div>
-                <textarea value={exp.desc} onChange={(e) => updateExp(exp.id, 'desc', e.target.value)} placeholder="Describe your achievements (one per line)..." rows={3} className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+                <Field label="Achievements (one per line)"><textarea value={x.desc} onChange={(e) => exp.update(x.id, "desc", e.target.value)} rows={4} className={INPUT} /></Field>
               </div>
             ))}
-          </section>
+          </Section>
 
-          {/* Education */}
-          <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><GraduationCap className="h-5 w-5 text-emerald-600" /> Education</h2>
-              <button onClick={addEdu} className="text-emerald-600 text-sm font-semibold flex items-center gap-1 hover:underline"><Plus className="h-4 w-4" /> Add Degree</button>
-            </div>
-            {resume.education.map((edu) => (
-              <div key={edu.id} className="p-5 border border-gray-200 rounded-xl bg-gray-50 relative group">
-                <button onClick={() => removeEdu(edu.id)} className="absolute top-4 right-4 text-gray-400 hover:text-rose-600"><Trash2 className="h-4 w-4" /></button>
-                <div className="grid grid-cols-2 gap-3 mb-3">
-                  <input value={edu.degree} onChange={(e) => updateEdu(edu.id, 'degree', e.target.value)} placeholder="Degree (e.g. BSc Computer Science)" className="border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium" />
-                  <input value={edu.school} onChange={(e) => updateEdu(edu.id, 'school', e.target.value)} placeholder="School / University" className="border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm font-medium" />
-                  <input value={edu.dates} onChange={(e) => updateEdu(edu.id, 'dates', e.target.value)} placeholder="Dates (e.g. 2015 - 2019)" className="col-span-2 border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+          <Section icon={GraduationCap} title="Education" action={<button onClick={edu.add} className={`flex items-center gap-1 rounded text-sm font-bold text-[#6845F5] hover:underline ${FOCUS}`}><Plus className="h-4 w-4" aria-hidden />Add degree</button>}>
+            {resume.education.map((x) => (
+              <div key={x.id} className="relative space-y-3 rounded-2xl border border-[#E8EAF3] bg-[#F7F8FC] p-5">
+                <button onClick={() => edu.remove(x.id)} aria-label={`Remove ${x.degree || "this degree"}`} className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA0B6] hover:bg-[#FDECEC] hover:text-[#E5484D] ${FOCUS}`}><Trash2 className="h-4 w-4" aria-hidden /></button>
+                <div className="grid grid-cols-1 gap-3 pr-8 sm:grid-cols-2 sm:pr-0">
+                  <Field label="Degree"><input value={x.degree} onChange={(e) => edu.update(x.id, "degree", e.target.value)} className={INPUT} /></Field>
+                  <Field label="School"><input value={x.school} onChange={(e) => edu.update(x.id, "school", e.target.value)} className={INPUT} /></Field>
+                  <Field label="Dates" className="sm:col-span-2"><input value={x.dates} onChange={(e) => edu.update(x.id, "dates", e.target.value)} placeholder="2015 - 2019" className={INPUT} /></Field>
                 </div>
-                <input value={edu.desc} onChange={(e) => updateEdu(edu.id, 'desc', e.target.value)} placeholder="Grade / Achievements" className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+                <Field label="Grade or achievements"><input value={x.desc} onChange={(e) => edu.update(x.id, "desc", e.target.value)} className={INPUT} /></Field>
               </div>
             ))}
-          </section>
+          </Section>
 
-          {/* Skills */}
-          <section className="space-y-4 pb-10">
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><Code className="h-5 w-5 text-emerald-600" /> Skills</h2>
-            <input name="skills" value={resume.skills} onChange={handleChange} placeholder="React, TypeScript, Node.js..." className="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-            <p className="text-xs text-gray-500">Separate skills with commas.</p>
-          </section>
-
+          <Section icon={Code} title="Skills">
+            <input name="skills" aria-label="Skills, separated by commas" value={resume.skills} onChange={onChange} placeholder="React, TypeScript, Node.js" className={INPUT} />
+            <p className="text-xs text-[#777D91]">Separate skills with commas.</p>
+          </Section>
         </div>
       </div>
 
-      {/* ================= RIGHT: LIVE PREVIEW ================= */}
-      {/* THE print-container class is crucial for printing only this area */}
-      <div className="w-1/2 h-full overflow-y-auto bg-gray-200 p-8 flex justify-center custom-scrollbar print:w-full print:h-auto print:p-0 print:bg-white print:overflow-visible">
-        
-        {/* A4 Paper Mockup */}
-        <div className="print-container bg-white w-[210mm] min-h-[297mm] shadow-2xl p-12 text-gray-900 flex flex-col">
-          
-          {/* Header */}
-          <div className="border-b-2 border-emerald-600 pb-6 mb-6">
-            <h1 className="text-4xl font-extrabold tracking-tight text-gray-900">{resume.name}</h1>
-            <p className="text-xl text-emerald-700 font-semibold mt-1">{resume.title}</p>
-            
-            <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm text-gray-600 font-medium">
-              {resume.email && <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" /> {resume.email}</span>}
-              {resume.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> {resume.phone}</span>}
-              {resume.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {resume.location}</span>}
-              {resume.website && <span className="flex items-center gap-1"><Globe className="h-3.5 w-3.5" /> {resume.website}</span>}
-              {resume.linkedin && <span className="flex items-center gap-1"><Linkedin className="h-3.5 w-3.5" /> {resume.linkedin}</span>}
+      {/* ================= PREVIEW ================= */}
+      <div ref={previewRef} className={`rb-preview min-h-0 flex-1 overflow-auto bg-[#E9E7F5] p-4 sm:p-8 lg:w-1/2 lg:flex-none ${tab === "preview" ? "block" : "hidden lg:block"}`}>
+        <div className="rb-paper mx-auto flex min-h-[297mm] w-[210mm] flex-col bg-white p-12 text-[#171A2E] shadow-[0_24px_48px_-24px_rgba(16,21,46,.35)]" style={{ zoom: scale }}>
+          <div className="mb-6 border-b-2 border-[#6845F5] pb-6">
+            <h1 className="text-4xl font-extrabold tracking-tight">{resume.name}</h1>
+            <p className="mt-1 text-xl font-semibold text-[#4A2FC4]">{resume.title}</p>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-[#4B5068]">
+              {resume.email && <span className="flex items-center gap-1"><Mail className="h-3.5 w-3.5" aria-hidden />{resume.email}</span>}
+              {resume.phone && <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" aria-hidden />{resume.phone}</span>}
+              {resume.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden />{resume.location}</span>}
+              {resume.website && <span className="flex items-center gap-1"><Globe className="h-3.5 w-3.5" aria-hidden />{resume.website}</span>}
+              {resume.linkedin && <span className="flex items-center gap-1"><Linkedin className="h-3.5 w-3.5" aria-hidden />{resume.linkedin}</span>}
             </div>
           </div>
 
-          {/* Body Content */}
-          <div className="space-y-6 flex-1">
-            
-            {/* Summary */}
+          <div className="flex-1 space-y-6">
             {resume.summary && (
               <section>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-700 mb-2">Professional Summary</h2>
-                <p className="text-sm leading-relaxed text-gray-700 whitespace-pre-wrap">{resume.summary}</p>
+                <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-[#4A2FC4]">Professional summary</h2>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#4B5068]">{resume.summary}</p>
               </section>
             )}
-
-            {/* Experience */}
             {resume.experience.length > 0 && (
               <section>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-700 mb-3">Experience</h2>
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#4A2FC4]">Experience</h2>
                 <div className="space-y-4">
-                  {resume.experience.map(exp => (
-                    <div key={exp.id}>
-                      <div className="flex justify-between items-baseline mb-1">
-                        <h3 className="font-bold text-gray-900 text-base">{exp.role}</h3>
-                        <span className="text-sm font-medium text-gray-500">{exp.dates}</span>
+                  {resume.experience.map((x) => (
+                    <div key={x.id} style={{ breakInside: "avoid" }}>
+                      <div className="mb-1 flex items-baseline justify-between gap-3">
+                        <h3 className="text-base font-bold">{x.role}</h3>
+                        <span className="shrink-0 text-sm font-medium text-[#777D91]">{x.dates}</span>
                       </div>
-                      <p className="text-sm font-semibold text-emerald-600 mb-1.5">{exp.company}</p>
-                      <ul className="list-disc pl-4 text-sm text-gray-700 space-y-1">
-                        {exp.desc.split('\n').filter(Boolean).map((line, i) => (
-                          <li key={i}>{line}</li>
-                        ))}
+                      <p className="mb-1.5 text-sm font-semibold text-[#6845F5]">{x.company}</p>
+                      <ul className="list-disc space-y-1 pl-4 text-sm text-[#4B5068]">
+                        {x.desc.split("\n").filter(Boolean).map((line, i) => <li key={i}>{line}</li>)}
                       </ul>
                     </div>
                   ))}
                 </div>
               </section>
             )}
-
-            {/* Education */}
             {resume.education.length > 0 && (
               <section>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-700 mb-3">Education</h2>
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#4A2FC4]">Education</h2>
                 <div className="space-y-3">
-                  {resume.education.map(edu => (
-                    <div key={edu.id}>
-                      <div className="flex justify-between items-baseline mb-1">
-                        <h3 className="font-bold text-gray-900 text-base">{edu.degree}</h3>
-                        <span className="text-sm font-medium text-gray-500">{edu.dates}</span>
+                  {resume.education.map((x) => (
+                    <div key={x.id} style={{ breakInside: "avoid" }}>
+                      <div className="mb-1 flex items-baseline justify-between gap-3">
+                        <h3 className="text-base font-bold">{x.degree}</h3>
+                        <span className="shrink-0 text-sm font-medium text-[#777D91]">{x.dates}</span>
                       </div>
-                      <p className="text-sm font-semibold text-gray-700">{edu.school}</p>
-                      {edu.desc && <p className="text-sm text-gray-600 mt-1">{edu.desc}</p>}
+                      <p className="text-sm font-semibold text-[#4B5068]">{x.school}</p>
+                      {x.desc && <p className="mt-1 text-sm text-[#4B5068]">{x.desc}</p>}
                     </div>
                   ))}
                 </div>
               </section>
             )}
-
-            {/* Skills */}
-            {resume.skills && (
+            {skills.length > 0 && (
               <section>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-emerald-700 mb-3">Skills</h2>
+                <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-[#4A2FC4]">Skills</h2>
                 <div className="flex flex-wrap gap-2">
-                  {resume.skills.split(',').map(skill => skill.trim()).filter(Boolean).map((skill, i) => (
-                    <span key={i} className="px-2.5 py-1 bg-gray-100 text-gray-800 text-xs font-semibold rounded-md border border-gray-200">
-                      {skill}
-                    </span>
-                  ))}
+                  {skills.map((s, i) => <span key={i} className="rounded-md border border-[#E6DFFF] bg-[#F1EDFF] px-2.5 py-1 text-xs font-semibold text-[#4A2FC4]">{s}</span>)}
                 </div>
               </section>
             )}
-
           </div>
         </div>
       </div>
