@@ -1,154 +1,129 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Bell, Briefcase, FileText, MessageSquare, Megaphone, Mail, Smartphone } from "lucide-react";
+import { Briefcase, FileText, MessageSquare, Megaphone, Mail, Smartphone } from "lucide-react";
+import { SectionHeading, Toggle, Notice, SaveBar } from "../settings/SettingsUI";
 
-const NOTIFICATION_SECTIONS = [
-  {
-    id: "jobs",
-    title: "Job Recommendations",
-    icon: Briefcase,
-    description: "Get alerted when new jobs match your preferences.",
+const STORAGE_KEY = "jobflow_notifications";
+
+const SECTIONS = [
+  { id: "jobs", title: "Job recommendations", icon: Briefcase, description: "Get alerted when new jobs match your preferences.",
     options: [
       { id: "newMatches", label: "New job matches", desc: "Instant alerts for highly matched roles." },
       { id: "weeklyDigest", label: "Weekly digest", desc: "A summary of the top jobs every Monday." },
-    ]
-  },
-  {
-    id: "applications",
-    title: "Application Updates",
-    icon: FileText,
-    description: "Stay updated on the status of your applications.",
+    ] },
+  { id: "applications", title: "Application updates", icon: FileText, description: "Stay updated on the status of your applications.",
     options: [
-      { id: "statusChanges", label: "Status changes", desc: "When a company views your resume or moves you to the next stage." },
+      { id: "statusChanges", label: "Status changes", desc: "When a company moves your application to the next stage." },
       { id: "interviews", label: "Interview invites", desc: "When a company schedules an interview with you." },
-    ]
-  },
-  {
-    id: "messages",
-    title: "Messages",
-    icon: MessageSquare,
-    description: "Alerts for new messages from recruiters.",
+    ] },
+  { id: "messages", title: "Messages", icon: MessageSquare, description: "Alerts for new messages from recruiters.",
+    options: [{ id: "directMessages", label: "Direct messages", desc: "When a recruiter sends you a message." }] },
+  { id: "marketing", title: "JobFlow updates", icon: Megaphone, description: "News, tips and product updates from the JobFlow team.",
     options: [
-      { id: "directMessages", label: "Direct messages", desc: "When a recruiter sends you a message." },
-    ]
-  },
-  {
-    id: "marketing",
-    title: "JobFlow Updates",
-    icon: Megaphone,
-    description: "News, tips, and product updates from the JobFlow team.",
-    options: [
-      { id: "newsletter", label: "Career advice & newsletter", desc: "Weekly tips on interviews, resumes, and salary." },
+      { id: "newsletter", label: "Career advice and newsletter", desc: "Weekly tips on interviews, resumes and salary." },
       { id: "productUpdates", label: "Product updates", desc: "New features and improvements to JobFlow." },
-    ]
-  }
+    ] },
 ];
 
+const DEFAULTS = {
+  newMatches: true, weeklyDigest: true, statusChanges: true, interviews: true,
+  directMessages: true, newsletter: false, productUpdates: false,
+};
+
+const safeParse = (key) => { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { return {}; } };
+
+// The old version always started from DEFAULTS, so saved choices were lost on reload.
+function load() {
+  const saved = safeParse(STORAGE_KEY);
+  const out = { ...DEFAULTS };
+  Object.keys(DEFAULTS).forEach((k) => { if (typeof saved[k] === "boolean") out[k] = saved[k]; });
+  return out;
+}
+
 export default function NotificationSettings() {
-  const [settings, setSettings] = useState({
-    newMatches: true,
-    weeklyDigest: true,
-    statusChanges: true,
-    interviews: true,
-    directMessages: true,
-    newsletter: false,
-    productUpdates: false,
-  });
+  const [initial] = useState(load);
+  const [prefs, setPrefs] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [isSaving, setIsSaving] = useState(false);
+  const email = safeParse("jobflow_user").email;
 
-  const handleToggle = (id) => {
-    setSettings(prev => ({ ...prev, [id]: !prev[id] }));
-  };
+  const isDirty = JSON.stringify(prefs) !== JSON.stringify(saved);
 
-  const handleSave = () => {
-    // In a real app, this would POST to the backend
-    localStorage.setItem("jobflow_notifications", JSON.stringify(settings));
-    toast.success("Notification preferences saved!");
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
+
+  const toggle = (id) => (value) => setPrefs((p) => ({ ...p, [id]: value }));
+
+  const save = (e) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      // Stored in this browser only. Send `prefs` to your backend here once it has a notifications endpoint.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+      setSaved(prefs);
+      toast.success("Notification preferences saved");
+    } catch {
+      toast.error("Couldn’t save your preferences. Your browser storage may be full or blocked.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1 flex items-center gap-2">
-          <Bell className="h-6 w-6 text-emerald-600" /> Notifications
-        </h1>
-        <p className="text-gray-500">Choose what you want to be notified about and how you receive them.</p>
-      </div>
+    <form onSubmit={save} className="space-y-10">
+      <Notice tone="blue">Your choices are saved, but email and message alerts aren’t being sent yet. They’ll start working when notifications go live.</Notice>
 
-      <div className="space-y-10">
-        
-        {/* Delivery Channels */}
-        <div>
-          <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4">Delivery Channels</h3>
-          <div className="grid md:grid-cols-2 gap-4">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-emerald-100 bg-emerald-50/50">
-              <div className="flex items-center gap-3">
-                <Mail className="h-5 w-5 text-emerald-600" />
-                <div>
-                  <p className="font-semibold text-gray-900 text-sm">Email</p>
-                  <p className="text-xs text-gray-500">Sent to your inbox</p>
-                </div>
+      <section aria-labelledby="channels-title">
+        <SectionHeading id="channels-title" title="Delivery channels" description="Where you receive notifications." />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#D9D0FF] bg-[#F1EDFF]/60 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#6845F5]"><Mail className="h-5 w-5" aria-hidden /></span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#171A2E]">Email</p>
+                <p className="truncate text-xs text-[#777D91]">{email || "Add an email in your profile"}</p>
               </div>
-              <div className="text-xs font-bold text-emerald-600 bg-emerald-100 px-2 py-1 rounded-md">Active</div>
             </div>
+            <span className="rounded-md bg-[#E3F7F0] px-2 py-1 text-xs font-bold text-[#0E7E5E]">On</span>
+          </div>
 
-            <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200">
-              <div className="flex items-center gap-3">
-                <Smartphone className="h-5 w-5 text-gray-400" />
-                <div>
-                  <p className="font-semibold text-gray-900 text-sm">SMS / WhatsApp</p>
-                  <p className="text-xs text-gray-500">Add phone number in Profile</p>
-                </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E8EAF3] p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F8FC] text-[#9AA0B6]"><Smartphone className="h-5 w-5" aria-hidden /></span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#171A2E]">SMS and WhatsApp</p>
+                <p className="text-xs text-[#777D91]">Not available yet</p>
               </div>
-              <button className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">Setup</button>
             </div>
+            <span className="rounded-md bg-[#F1F2F7] px-2 py-1 text-xs font-bold text-[#777D91]">Soon</span>
           </div>
         </div>
+      </section>
 
-        <hr className="border-gray-100" />
-
-        {/* Notification Categories */}
-        <div className="space-y-8">
-          {NOTIFICATION_SECTIONS.map((section) => (
-            <div key={section.id}>
-              <div className="flex items-start gap-3 mb-4">
-                <div className="mt-0.5 p-2 bg-gray-50 rounded-lg text-gray-600">
-                  <section.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900">{section.title}</h3>
-                  <p className="text-sm text-gray-500">{section.description}</p>
-                </div>
-              </div>
-
-              <div className="space-y-4 pl-12">
-                {section.options.map((option) => (
-                  <div key={option.id} className="flex items-center justify-between">
-                    <div className="pr-4">
-                      <p className="font-medium text-gray-900 text-sm">{option.label}</p>
-                      <p className="text-xs text-gray-500">{option.desc}</p>
-                    </div>
-                    <button 
-                      onClick={() => handleToggle(option.id)}
-                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${settings[option.id] ? 'bg-emerald-500' : 'bg-gray-200'}`}
-                      aria-label={`Toggle ${option.label}`}
-                    >
-                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${settings[option.id] ? 'translate-x-6' : 'translate-x-1'}`} />
-                    </button>
-                  </div>
-                ))}
+      <div className="space-y-6">
+        {SECTIONS.map((section) => (
+          <section key={section.id} aria-labelledby={`notif-${section.id}`} className="rounded-2xl border border-[#E8EAF3]">
+            <div className="flex items-start gap-3 border-b border-[#EEF0F7] p-5">
+              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1EDFF] text-[#6845F5]"><section.icon className="h-5 w-5" aria-hidden /></span>
+              <div>
+                <h3 id={`notif-${section.id}`} className="font-extrabold text-[#171A2E]">{section.title}</h3>
+                <p className="text-sm text-[#777D91]">{section.description}</p>
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Save Button */}
-        <div className="pt-8 border-t border-gray-100">
-          <button onClick={handleSave} className="w-full md:w-auto px-8 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl transition shadow-sm">
-            Save preferences
-          </button>
-        </div>
-
+            <div className="px-5">
+              {section.options.map((o) => (
+                <Toggle key={o.id} id={`notif-${o.id}`} label={o.label} description={o.desc} checked={prefs[o.id]} onChange={toggle(o.id)} />
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
-    </div>
+
+      <SaveBar isDirty={isDirty} isSaving={isSaving} onDiscard={() => setPrefs(saved)} />
+    </form>
   );
 }

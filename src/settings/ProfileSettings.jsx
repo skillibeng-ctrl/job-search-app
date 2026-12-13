@@ -1,283 +1,221 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { User, Camera, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { User, Camera, Loader2, Check, Trash2 } from "lucide-react";
+import { Field, TextInput, SectionHeading, Notice } from "../settings/SettingsUI";
+
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
+const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
+const BIO_MAX = 500;
+const HEADLINE_MAX = 80;
+
+const safeParse = (key) => {
+  try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { return {}; }
+};
+
+function readProfile() {
+  const user = safeParse("jobflow_user");
+  const prefs = safeParse("jobflow_preferences");
+  return {
+    name: user.name || "",
+    email: user.email || "",
+    headline: user.headline || "",
+    location: prefs.location || "",
+    bio: user.bio || "",
+    website: user.website || "",
+    avatar: user.avatar || "",
+  };
+}
+
+// Shrinks the photo to 256px JPEG so it doesn't eat the ~5 MB localStorage quota
+function resizeImage(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      canvas.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+function normalizeUrl(v) {
+  const t = v.trim();
+  if (!t) return "";
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
+
+function validate(p) {
+  const e = {};
+  if (!p.name.trim()) e.name = "Enter your name.";
+  if (p.website.trim()) {
+    try { const u = new URL(normalizeUrl(p.website)); if (!u.hostname.includes(".")) throw new Error(); }
+    catch { e.website = "Enter a valid website, like yourname.com."; }
+  }
+  return e;
+}
 
 export default function ProfileSettings() {
-  // 1. Expanded State
-  const [profile, setProfile] = useState({
-    name: "",
-    email: "",
-    headline: "",
-    location: "",
-    bio: "",
-    website: "",
-    avatar: "",
-    role: "Job seeker",
-    workStyle: "Remote",
-    employmentType: "Full-time"
-  });
-
-  const [originalProfile, setOriginalProfile] = useState({});
+  const uid = useId();
+  const id = (n) => `${uid}-${n}`;
+  const [initial] = useState(readProfile); // no empty-form flash
+  const [profile, setProfile] = useState(initial);
+  const [saved, setSaved] = useState(initial);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [errors, setErrors] = useState({});
-  const fileInputRef = useRef(null);
+  const fileRef = useRef(null);
+  const formRef = useRef(null);
 
-  // 2. Load Data
+  const isDirty = JSON.stringify(profile) !== JSON.stringify(saved);
+
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem("jobflow_user") || "{}");
-    const storedPrefs = JSON.parse(localStorage.getItem("jobflow_preferences") || "{}");
-    
-    const initialData = {
-      name: storedUser.name || "",
-      email: storedUser.email || "",
-      headline: storedUser.headline || "",
-      location: storedPrefs.location || "",
-      bio: storedUser.bio || "",
-      website: storedUser.website || "",
-      avatar: storedUser.avatar || "",
-      role: storedUser.role === "employer" ? "Employer" : "Job seeker",
-      workStyle: storedPrefs.workStyle === "hybrid" ? "Hybrid" : storedPrefs.workStyle === "onsite" ? "On-site" : "Remote",
-      employmentType: storedPrefs.jobTypes?.[0] || "Full-time"
-    };
-    
-    setProfile(initialData);
-    setOriginalProfile(initialData);
-  }, []);
+    if (!isDirty) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
-  // 3. Check if user made changes
-  const isDirty = JSON.stringify(profile) !== JSON.stringify(originalProfile);
-
-  // 4. Handle Avatar Upload
-  const handleAvatarChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Image must be smaller than 2MB");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setProfile(prev => ({ ...prev, avatar: reader.result }));
-    };
-    reader.readAsDataURL(file);
+  const set = (field) => (e) => {
+    setProfile((p) => ({ ...p, [field]: e.target.value }));
+    if (errors[field]) setErrors((x) => ({ ...x, [field]: undefined }));
   };
 
-  // 5. Validate & Save
-  const handleSave = async (e) => {
+  const onAvatar = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow picking the same file again
+    if (!file) return;
+    if (!ALLOWED.includes(file.type)) return toast.error("Use a JPG, PNG or WebP image.");
+    if (file.size > 5 * 1024 * 1024) return toast.error("Image must be smaller than 5 MB.");
+    setUploading(true);
+    try {
+      const avatar = await resizeImage(file);
+      setProfile((p) => ({ ...p, avatar }));
+    } catch {
+      toast.error("We couldn’t read that image. Try another one.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const save = async (e) => {
     e.preventDefault();
-    const newErrors = {};
-
-    if (!profile.name.trim()) newErrors.name = "Name is required.";
-    
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(profile.email)) newErrors.email = "Invalid email address.";
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      toast.error("Please fix the errors before saving.");
+    const found = validate(profile);
+    if (Object.keys(found).length) {
+      setErrors(found);
+      toast.error("Please fix the highlighted fields.");
+      const first = Object.keys(found)[0];
+      formRef.current?.querySelector(`[name="${first}"]`)?.focus();
       return;
     }
 
-    setErrors({});
     setIsSaving(true);
-
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      // NOTE: this only stores the profile in this browser. When your backend has a
+      // profile endpoint, send `next` to it here before writing to localStorage.
+      const next = { ...profile, name: profile.name.trim(), headline: profile.headline.trim(), website: normalizeUrl(profile.website) };
 
-      // Save to localStorage
-      const currentUser = JSON.parse(localStorage.getItem("jobflow_user") || "{}");
-      localStorage.setItem("jobflow_user", JSON.stringify({ 
-        ...currentUser, 
-        name: profile.name, 
-        email: profile.email,
-        headline: profile.headline,
-        bio: profile.bio,
-        website: profile.website,
-        avatar: profile.avatar
-      }));
-      
-      const currentPrefs = JSON.parse(localStorage.getItem("jobflow_preferences") || "{}");
-      localStorage.setItem("jobflow_preferences", JSON.stringify({ 
-        ...currentPrefs, 
-        location: profile.location, 
-        workStyle: profile.workStyle.toLowerCase(),
-        jobTypes: [profile.employmentType.toLowerCase()]
-      }));
+      const user = safeParse("jobflow_user");
+      localStorage.setItem("jobflow_user", JSON.stringify({ ...user, name: next.name, headline: next.headline, bio: next.bio, website: next.website, avatar: next.avatar }));
+      const prefs = safeParse("jobflow_preferences");
+      localStorage.setItem("jobflow_preferences", JSON.stringify({ ...prefs, location: next.location.trim() }));
 
-      setOriginalProfile(profile);
-      toast.success("Profile updated successfully!");
-    } catch (err) {
-      toast.error("Failed to save changes. Please try again.");
+      setProfile(next);
+      setSaved(next);
+      window.dispatchEvent(new CustomEvent("jobflow:user-updated")); // lets the navbar refresh the name/avatar
+      toast.success("Profile updated");
+    } catch {
+      toast.error("Couldn’t save your profile. Your browser storage may be full or blocked.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  return (
-    <form onSubmit={handleSave} className="space-y-6">
-      
-      {/* --- Personal Information Card --- */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">My Profile</h1>
-        <p className="text-gray-500 mb-8">Manage your personal information and public presence.</p>
+  const discard = () => { setProfile(saved); setErrors({}); };
+  const role = safeParse("jobflow_user").role === "employer" ? "Employer" : "Job seeker";
 
-        {/* Avatar Section */}
-        <div className="flex items-center gap-6 mb-8 pb-8 border-b border-gray-100">
-          <div className="relative group">
-            <div className="h-24 w-24 rounded-full bg-emerald-50 flex items-center justify-center overflow-hidden border-4 border-white shadow-lg">
-              {profile.avatar ? (
-                <img src={profile.avatar} alt="Profile" className="h-full w-full object-cover" />
-              ) : (
-                <User className="h-10 w-10 text-emerald-600" />
+  return (
+    <form ref={formRef} onSubmit={save} noValidate className="space-y-10">
+      <section aria-labelledby={id("photo")}>
+        <SectionHeading id={id("photo")} title="Profile photo" description="This appears on your profile and in your applications." />
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="relative">
+            <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#F1EDFF] shadow-[0_8px_24px_-10px_rgba(104,69,245,.5)]">
+              {profile.avatar ? <img src={profile.avatar} alt="Your profile photo" className="h-full w-full object-cover" /> : <User className="h-10 w-10 text-[#6845F5]" aria-hidden />}
+              {uploading && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70" role="status" aria-label="Processing photo"><Loader2 className="h-6 w-6 animate-spin text-[#6845F5]" aria-hidden /></span>}
+            </div>
+            <button type="button" onClick={() => fileRef.current?.click()} aria-label="Change profile photo" className={`absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border border-[#E8EAF3] bg-white text-[#4B5068] shadow-md transition hover:text-[#6845F5] ${FOCUS}`}>
+              <Camera className="h-4 w-4" aria-hidden />
+            </button>
+            <input ref={fileRef} type="file" accept={ALLOWED.join(",")} onChange={onAvatar} className="hidden" tabIndex={-1} aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-extrabold text-[#171A2E]">{profile.name || "Your name"}</p>
+            <p className="text-sm text-[#777D91]">{role}</p>
+            <div className="mt-2 flex items-center gap-3">
+              <p className="text-xs text-[#9AA0B6]">JPG, PNG or WebP, up to 5 MB</p>
+              {profile.avatar && (
+                <button type="button" onClick={() => setProfile((p) => ({ ...p, avatar: "" }))} className={`flex items-center gap-1 rounded text-xs font-bold text-[#E5484D] hover:underline ${FOCUS}`}>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden />Remove
+                </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="absolute bottom-0 right-0 p-2 bg-white rounded-full shadow-md text-gray-600 hover:text-emerald-600 transition border border-gray-100"
-            >
-              <Camera className="h-4 w-4" />
-            </button>
-            <input type="file" ref={fileInputRef} onChange={handleAvatarChange} accept="image/*" className="hidden" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-gray-900">{profile.name || "Your Name"}</h3>
-            <p className="text-sm text-gray-500 mb-2">{profile.role}</p>
-            <p className="text-xs text-gray-400">JPG, PNG or WebP. Max 2MB.</p>
           </div>
         </div>
+      </section>
 
-        {/* Form Inputs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Full name</label>
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-              className={`w-full rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition ${errors.name ? "border-rose-300" : "border-gray-300"}`}
-            />
-            {errors.name && <p className="text-xs text-rose-500 mt-1 flex items-center gap-1"><AlertCircle className="h-3 w-3" />{errors.name}</p>}
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
-            <input
-              type="email"
-              value={profile.email}
-              onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-              className={`w-full rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition ${errors.email ? "border-rose-300" : "border-gray-300"}`}
-            />
-            {errors.email && <p className="text-xs text-rose-500 mt-1 flex items-center gap-1"><AlertCircle className="h-3 w-3" />{errors.email}</p>}
-          </div>
-
+      <section aria-labelledby={id("about")}>
+        <SectionHeading id={id("about")} title="Personal information" description="Employers see this when you apply." />
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Field label="Full name" id={id("name")} error={errors.name}>
+            <TextInput id={id("name")} name="name" value={profile.name} onChange={set("name")} invalid={!!errors.name} autoComplete="name" required />
+          </Field>
+          <Field label="Email address" id={id("email")} hintId={id("email-hint")} hint="Your email is your sign-in. Changing it needs verification, so it’s locked for now.">
+            <TextInput id={id("email")} hintId={id("email-hint")} type="email" value={profile.email} readOnly disabled autoComplete="email" />
+          </Field>
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Professional Headline</label>
-            <input
-              type="text"
-              value={profile.headline}
-              onChange={(e) => setProfile({ ...profile, headline: e.target.value })}
-              placeholder="e.g. Senior Frontend Developer"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-            />
+            <Field label="Professional headline" id={id("headline")} hintId={id("headline-hint")} hint={`${profile.headline.length}/${HEADLINE_MAX}`}>
+              <TextInput id={id("headline")} hintId={id("headline-hint")} name="headline" value={profile.headline} onChange={set("headline")} maxLength={HEADLINE_MAX} placeholder="Senior Frontend Developer" />
+            </Field>
           </div>
-
+          <Field label="Location" id={id("location")}>
+            <TextInput id={id("location")} name="location" value={profile.location} onChange={set("location")} placeholder="Lagos, Nigeria" autoComplete="address-level2" />
+          </Field>
+          <Field label="Portfolio or website" id={id("website")} error={errors.website}>
+            <TextInput id={id("website")} name="website" value={profile.website} onChange={set("website")} invalid={!!errors.website} placeholder="yourportfolio.com" autoComplete="url" inputMode="url" />
+          </Field>
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Portfolio / Website</label>
-            <input
-              type="url"
-              value={profile.website}
-              onChange={(e) => setProfile({ ...profile, website: e.target.value })}
-              placeholder="https://yourportfolio.com"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">About you</label>
-            <textarea
-              value={profile.bio}
-              onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-              rows={4}
-              placeholder="Briefly describe your background, skills, and what you're looking for..."
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
-            />
+            <Field label="About you" id={id("bio")} hintId={id("bio-hint")} hint={`${profile.bio.length}/${BIO_MAX}`}>
+              <textarea
+                id={id("bio")}
+                aria-describedby={id("bio-hint")}
+                name="bio"
+                value={profile.bio}
+                onChange={set("bio")}
+                maxLength={BIO_MAX}
+                rows={5}
+                placeholder="Your background, skills, and what you’re looking for"
+                className="w-full resize-y rounded-xl border border-[#E8EAF3] bg-white px-4 py-3 text-sm text-[#171A2E] outline-none transition placeholder:text-[#9AA0B6] hover:border-[#D3C9FF] focus-visible:border-[#6845F5] focus-visible:ring-4 focus-visible:ring-[#6845F5]/15"
+              />
+            </Field>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* --- Job Preferences Card --- */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-        <h2 className="text-xl font-bold text-gray-900 mb-1">Job preferences</h2>
-        <p className="text-gray-500 mb-6">Customize your job recommendations.</p>
+      <Notice tone="blue">Work arrangement and employment type are managed under <strong>Job preferences</strong>.</Notice>
 
-        <div className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Preferred location</label>
-            <input
-              type="text"
-              value={profile.location}
-              onChange={(e) => setProfile({ ...profile, location: e.target.value })}
-              placeholder="e.g. Lagos, Nigeria"
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">Work arrangement</label>
-            <div className="flex gap-3">
-              {["Remote", "Hybrid", "On-site"].map((style) => (
-                <button
-                  key={style}
-                  type="button"
-                  onClick={() => setProfile({ ...profile, workStyle: style })}
-                  className={`px-5 py-2.5 rounded-xl text-sm font-medium border transition ${
-                    profile.workStyle === style
-                      ? "bg-emerald-50 border-emerald-500 text-emerald-700"
-                      : "bg-white border-gray-200 text-gray-600 hover:border-gray-300"
-                  }`}
-                >
-                  {style}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Employment type</label>
-            <select
-              value={profile.employmentType}
-              onChange={(e) => setProfile({ ...profile, employmentType: e.target.value })}
-              className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none"
-            >
-              <option value="Full-time">Full-time</option>
-              <option value="Part-time">Part-time</option>
-              <option value="Contract">Contract</option>
-              <option value="Internship">Internship</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* --- Sticky Save Bar --- */}
-      <div className="sticky bottom-6 flex justify-end">
-        <button
-          type="submit"
-          disabled={!isDirty || isSaving}
-          className={`flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold shadow-lg transition-all ${
-            isDirty 
-              ? "bg-emerald-600 text-white hover:bg-emerald-700 hover:-translate-y-0.5" 
-              : "bg-gray-100 text-gray-400 cursor-not-allowed"
-          }`}
-        >
-          {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-          {isSaving ? "Saving..." : isDirty ? "Save Changes" : "All Saved"}
+      <div className="sticky bottom-0 -mx-6 -mb-6 flex items-center justify-between gap-3 border-t border-[#EEF0F7] bg-white/90 px-6 py-4 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8">
+        <button type="button" onClick={discard} disabled={!isDirty || isSaving} className={`rounded-lg px-2 py-1 text-sm font-semibold text-[#777D91] hover:text-[#E5484D] disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}>Discard changes</button>
+        <button type="submit" disabled={!isDirty || isSaving || uploading} className={`flex items-center gap-2 rounded-xl bg-[#6845F5] px-8 py-3 text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(104,69,245,.7)] transition hover:bg-[#5936E0] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none ${FOCUS}`}>
+          {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Check className="h-4 w-4" aria-hidden />}
+          {isSaving ? "Saving…" : isDirty ? "Save changes" : "All saved"}
         </button>
       </div>
-
     </form>
   );
 }
