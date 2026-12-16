@@ -40,6 +40,26 @@ app.use(cors({
   credentials: true 
 }));
 
+app.get("/api/jobs/:id", (req, res) => {
+  const job = db.prepare(`
+    SELECT j.*, c.name AS company_name, c.verified AS company_verified,
+           ci.name AS city_name, ci.country AS city_country
+    FROM jobs j
+    LEFT JOIN companies c ON c.id = j.company_id
+    LEFT JOIN cities ci ON ci.id = j.city_id
+    WHERE j.id = ?
+  `).get(req.params.id);
+
+  if (!job) return res.status(404).json({ message: "Job not found" });
+
+  res.json({
+    job: {
+      ...job,
+      skills: job.skills ? JSON.parse(job.skills) : [],
+    }
+  });
+});
+
 /* 🔥 NEW: Get all companies with their open job counts */
 app.get("/api/companies", (_req, res) => {
   try {

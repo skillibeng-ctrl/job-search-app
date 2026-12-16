@@ -1,41 +1,47 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Briefcase, Clock, ExternalLink, ShieldAlert, Bookmark, Wifi, Loader2 } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft, Bookmark, BookmarkCheck, Briefcase, CheckCircle2,
+  Clock, ExternalLink, Gift, ListChecks, MapPin, ShieldAlert,
+  Sparkles, Wifi,
+} from "lucide-react";
 import { toast } from "sonner";
 
-const API_BASE = "http://localhost:4000";
-const FONT = { fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" };
+const API_BASE = import.meta.env.VITE_API_URL || "";
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
-const SECTION_RE = /(?=Responsibilities|Requirements|Qualifications|Benefits|About you|What you'll do|Who you are)/gi;
-const TITLE_RE = /^(Responsibilities|Requirements|Qualifications|Benefits|About you|What you'll do|Who you are)/i;
 
-function timeAgo(iso) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const hours = Math.floor(diff / 3.6e6);
-  if (hours < 1) return "just now";
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+function timeAgo(dateStr) {
+  if (!dateStr) return "Recently";
+  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "1 day ago";
+  if (days < 30) return `${days} days ago`;
+  const months = Math.floor(days / 30);
+  return months === 1 ? "1 month ago" : `${months} months ago`;
 }
 
 function formatSalary(job) {
-  if (!job.salary_disclosed || job.salary_min == null) return "Salary not disclosed";
-  const symbols = { NGN: "₦", USD: "$", GBP: "£", EUR: "€", CAD: "CA$", AUD: "A$" };
-  const symbol = symbols[job.salary_currency] || job.salary_currency;
-  const fmt = (n) => {
-    if (job.salary_currency === "NGN") return `${symbol}${(n / 1e6).toFixed(1)}M`;
-    if (n >= 1000) return `${symbol}${(n / 1000).toFixed(0)}k`;
-    return `${symbol}${n}`;
-  };
-  return `${fmt(job.salary_min)} – ${fmt(job.salary_max)}`;
+  if (!job.salary_disclosed || (!job.salary_min && !job.salary_max)) return "Salary not disclosed";
+  const fmt = (n) => new Intl.NumberFormat("en", { style: "currency", currency: job.salary_currency || "USD", maximumFractionDigits: 0 }).format(n);
+  if (job.salary_min && job.salary_max) return `${fmt(job.salary_min)} – ${fmt(job.salary_max)}`;
+  if (job.salary_min) return `From ${fmt(job.salary_min)}`;
+  return `Up to ${fmt(job.salary_max)}`;
 }
 
-function readSaved() {
-  try {
-    const v = JSON.parse(localStorage.getItem("savedJobs") || "[]");
-    return Array.isArray(v) ? v : [];
-  } catch {
-    return [];
-  }
+function BulletList({ text }) {
+  if (!text) return null;
+  const lines = text.split("\n").map((l) => l.replace(/^[-•]\s*/, "").trim()).filter(Boolean);
+  if (lines.length <= 1) return <p className="text-[15px] leading-7 text-[#3A3F55]">{text}</p>;
+  return (
+    <ul className="space-y-2.5">
+      {lines.map((l, i) => (
+        <li key={i} className="flex items-start gap-2.5 text-[15px] leading-7 text-[#3A3F55]">
+          <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-[#6845F5]" aria-hidden />
+          <span>{l}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export default function JobDetail() {
@@ -44,217 +50,235 @@ export default function JobDetail() {
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [saved, setSaved] = useState(() => readSaved().includes(id) || readSaved().includes(Number(id)));
-  const [applying, setApplying] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    let alive = true;
     setLoading(true);
-    setError(false);
-    fetch(`${API_BASE}/api/jobs/${id}`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Job not found");
-        return res.json();
-      })
+    setError("");
+
+    fetch(`${API_BASE}/api/jobs/${encodeURIComponent(id)}`)
+      .then((r) => { if (!r.ok) throw new Error("Not found"); return r.json(); })
       .then((data) => {
-        setJob(data.job);
-        setSaved(readSaved().includes(data.job.id));
-        document.title = `${data.job.title} at ${data.job.company_name} | JobFlow`;
-        setLoading(false);
+        if (alive) {
+          const j = data.job ?? data;
+          j.skills = Array.isArray(j.skills)
+            ? j.skills
+            : typeof j.skills === "string" && j.skills.startsWith("[")
+            ? JSON.parse(j.skills)
+            : [];
+          setJob(j);
+          setLoading(false);
+        }
       })
-      .catch(() => { setError(true); setLoading(false); });
+      .catch(() => {
+        if (alive) { setError("We couldn't load this job."); setLoading(false); }
+      });
+
+    try {
+      const ids = JSON.parse(localStorage.getItem("savedJobs") || "[]");
+      setSaved(ids.includes(Number(id)) || ids.includes(String(id)));
+    } catch {}
+
+    return () => { alive = false; };
   }, [id]);
 
-  const toggleSave = async () => {
-    const on = !saved;
-    const before = readSaved();
-    const next = on ? [...before, job.id] : before.filter((x) => x !== job.id);
-    const persist = (list, flag) => {
-      setSaved(flag);
-      try { localStorage.setItem("savedJobs", JSON.stringify(list)); } catch { }
-      window.dispatchEvent(new Event("jobsUpdated"));
-    };
-    persist(next, on);
+  const toggleSave = () => {
+    if (!job) return;
     try {
-      const res = await fetch(`${API_BASE}/api/jobs/${job.id}/save`, { method: on ? "PUT" : "DELETE", credentials: "include" });
-      if (!res.ok) throw new Error();
-      if (on) toast.success("Job saved"); else toast("Job removed from saved");
-    } catch {
-      persist(before, !on);
-      toast.error("Couldn't update saved jobs. Please try again.");
-    }
-  };
-
-  const handleApply = async () => {
-    if (job.is_demo) { toast("This is a demo listing, not a real vacancy."); return; }
-    const storedUser = localStorage.getItem("jobflow_user");
-    if (!storedUser) {
-      toast.error("Please sign in to apply for this job.");
-      navigate(`/signin?next=${encodeURIComponent(`/jobs/${id}`)}`);
-      return;
-    }
-    setApplying(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/applications`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ jobId: job.id }),
-      });
-      if (!res.ok) throw new Error("Failed to apply");
+      const ids = JSON.parse(localStorage.getItem("savedJobs") || "[]");
+      const exists = ids.includes(job.id);
+      const next = exists ? ids.filter((x) => x !== job.id) : [...ids, job.id];
+      localStorage.setItem("savedJobs", JSON.stringify(next));
+      setSaved(!exists);
       window.dispatchEvent(new Event("jobsUpdated"));
-      toast.success("Application tracked! Opening the employer’s page…");
-      if (job.apply_url) window.open(job.apply_url, "_blank", "noopener,noreferrer");
-    } catch {
-      toast.error("Could not track your application. Please try again.");
-    } finally {
-      setApplying(false);
-    }
+      toast.success(exists ? "Removed from saved" : "Job saved");
+    } catch { toast.error("Couldn't update saved jobs"); }
   };
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FC]" style={FONT} role="status">
-        <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-[#6845F5]" aria-hidden />
-          <p className="font-medium text-[#777D91]">Loading job details…</p>
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-6 w-28 rounded bg-gray-200" />
+          <div className="h-36 rounded-2xl bg-gray-200" />
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <div className="h-96 rounded-2xl bg-gray-100" />
+            <div className="h-64 rounded-2xl bg-gray-100" />
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (error || !job) {
     return (
-      <div className="min-h-screen bg-[#F7F8FC] px-4 pt-24 text-center" style={FONT}>
-        <h1 className="text-2xl font-extrabold text-[#171A2E]">Job not found</h1>
-        <p className="mt-2 text-[#777D91]">This job may have been filled or removed.</p>
-        <button onClick={() => navigate("/jobs")} className={`mt-6 rounded-xl bg-[#6845F5] px-6 py-3 font-bold text-white hover:bg-[#5936E0] ${FOCUS}`}>
-          Browse all jobs
-        </button>
-      </div>
+      <main className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="text-2xl font-bold text-[#10152E]">Job unavailable</h1>
+        <p className="mt-2 text-sm text-gray-600">{error}</p>
+        <Link to="/jobs" className={`mt-6 inline-flex items-center gap-2 rounded-xl bg-[#6845F5] px-6 py-3 text-sm font-bold text-white hover:bg-[#5936E0] ${FOCUS}`}>
+          <ArrowLeft className="h-4 w-4" /> Back to jobs
+        </Link>
+      </main>
     );
   }
 
-  const applyBtn = (extra = "") => (
-    <button
-      onClick={handleApply}
-      disabled={applying}
-      className={`flex items-center justify-center gap-2 rounded-xl bg-[#6845F5] px-8 py-3.5 font-bold text-white shadow-[0_8px_20px_-8px_rgba(104,69,245,.7)] transition hover:bg-[#5936E0] disabled:opacity-60 ${FOCUS} ${extra}`}
-    >
-      {applying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-      Apply now <ExternalLink className="h-4 w-4" aria-hidden />
-    </button>
-  );
-
-  const overview = [
-    ["Salary", formatSalary(job)],
-    ["Employment type", (job.job_type || "Full-time").replace(/^./, (c) => c.toUpperCase())],
-    ["Experience", job.experience_level ? `${job.experience_level.replace(/^./, (c) => c.toUpperCase())} level` : null],
-    ["Location", job.location || (job.remote ? "Remote" : null)],
-    ["Posted", job.posted_at ? timeAgo(job.posted_at) : null],
-  ].filter(([, v]) => v);
+  const companyName = job.company_name || job.company || "Company";
+  const isRemote = Boolean(job.remote) || /remote/i.test(job.location || "");
+  const applyUrl = job.apply_url || job.external_url || job.url || "#";
+  const expText = job.experience_min
+    ? `${job.experience_min}${job.experience_max ? `–${job.experience_max}` : "+"} years`
+    : job.experience_level || "Mid level";
 
   return (
-    <div className="min-h-screen bg-[#F7F8FC] pb-28 text-[#171A2E] sm:pb-16" style={FONT}>
-      <div className="bg-gradient-to-b from-[#E9E3FF] to-[#F7F8FC] pt-10">
-        <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-          <button onClick={() => navigate(-1)} className={`mb-6 flex items-center gap-2 rounded text-sm font-semibold text-[#4B5068] transition hover:text-[#6845F5] ${FOCUS}`}>
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Back to search
-          </button>
+    <main id="main" className="min-h-screen bg-[#F7F5FF]/60 pb-24 pt-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <button type="button" onClick={() => navigate(-1)} className={`mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#4B5068] hover:text-[#6845F5] ${FOCUS}`}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Back to search
+        </button>
 
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-5">
-              <div aria-hidden className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-[#10152E] text-3xl font-extrabold text-white shadow-lg">
-                {job.company_name?.slice(0, 1) || "?"}
+        {/* HEADER */}
+        <section className="mb-6 rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-[0_10px_40px_-18px_rgba(104,69,245,0.18)] sm:p-8">
+          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#10152E] to-[#2A3158] text-2xl font-extrabold text-white shadow-md">
+                {companyName.charAt(0).toUpperCase()}
               </div>
               <div>
-                <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#10152E] sm:text-4xl">{job.title}</h1>
-                <p className="mt-1.5 text-lg font-medium text-[#4B5068]">{job.company_name}</p>
-                <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#4B5068]">
-                  <li className="flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#777D91]" aria-hidden />{job.location || "Remote"}</li>
-                  <li className="flex items-center gap-1.5 capitalize"><Briefcase className="h-4 w-4 text-[#777D91]" aria-hidden />{job.job_type || "Full-time"}</li>
-                  <li className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-[#777D91]" aria-hidden />Posted {timeAgo(job.posted_at)}</li>
-                  {job.remote && <li className="inline-flex items-center gap-1 rounded-full bg-[#E3F7F0] px-2.5 py-0.5 text-xs font-bold text-[#0E7E5E]"><Wifi className="h-3 w-3" aria-hidden />Remote</li>}
-                </ul>
+                <h1 className="text-2xl font-extrabold tracking-tight text-[#10152E] sm:text-3xl">{job.title}</h1>
+                <p className="mt-1 text-base font-semibold text-[#4B5068]">{companyName}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F8FC] px-3 py-1.5 text-[#4B5068] ring-1 ring-[#E8EAF3]">
+                    <MapPin className="h-3.5 w-3.5 text-[#6845F5]" /> {job.location || "Global"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F8FC] px-3 py-1.5 text-[#4B5068] ring-1 ring-[#E8EAF3]">
+                    <Briefcase className="h-3.5 w-3.5 text-[#6845F5]" /> {job.job_type || "Full-time"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F8FC] px-3 py-1.5 text-[#4B5068] ring-1 ring-[#E8EAF3]">
+                    <Clock className="h-3.5 w-3.5 text-[#6845F5]" /> Posted {timeAgo(job.posted_at)}
+                  </span>
+                  {isRemote && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700 ring-1 ring-emerald-200">
+                      <Wifi className="h-3.5 w-3.5" /> Remote
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="hidden items-center gap-3 sm:flex">
-              <button
-                onClick={toggleSave}
-                aria-pressed={saved}
-                aria-label={saved ? "Remove from saved jobs" : "Save job"}
-                className={`flex h-[52px] w-[52px] items-center justify-center rounded-xl border bg-white transition hover:border-[#6845F5] ${FOCUS} ${saved ? "border-[#6845F5] text-[#6845F5]" : "border-[#E8EAF3] text-[#777D91]"}`}
-              >
-                <Bookmark className={`h-5 w-5 ${saved ? "fill-[#6845F5]" : ""}`} aria-hidden />
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={toggleSave} className={`flex h-11 w-11 items-center justify-center rounded-xl border ${FOCUS} ${saved ? "border-[#6845F5] bg-[#F1EDFF] text-[#6845F5]" : "border-[#E8EAF3] bg-white text-[#4B5068] hover:bg-[#F1EDFF]"}`}>
+                {saved ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
               </button>
-              {applyBtn()}
+              <a href={applyUrl} target={applyUrl !== "#" ? "_blank" : undefined} rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-xl bg-[#6845F5] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_25px_-8px_rgba(104,69,245,0.6)] hover:bg-[#5936E0] ${FOCUS}`}>
+                Apply now <ExternalLink className="h-4 w-4" />
+              </a>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <main id="main" className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          {job.is_demo && (
-            <p className="rounded-2xl border border-[#FFE2A8] bg-[#FFF8E8] px-4 py-3 text-sm font-semibold text-[#6B4100]">Demo listing — this is sample data, not a real vacancy.</p>
-          )}
-          <section className="rounded-2xl border border-[#E8EAF3] bg-white p-6 shadow-[0_1px_2px_rgba(16,21,46,.04)] sm:p-8">
-            <h2 className="mb-5 text-xl font-extrabold">About the role</h2>
-            <div className="max-w-[68ch] leading-relaxed text-[#4B5068]">
-              {(job.description || "No detailed description provided for this role.")
-                .split(SECTION_RE)
-                .map((section, index) => {
-                  const m = section.match(TITLE_RE);
-                  if (m) {
-                    return (
-                      <div key={index} className="mb-6">
-                        <h3 className="mb-2 text-base font-bold capitalize text-[#171A2E]">{m[0]}</h3>
-                        <p className="whitespace-pre-wrap">{section.replace(m[0], "").trim()}</p>
-                      </div>
-                    );
-                  }
-                  return <p key={index} className="mb-4 whitespace-pre-wrap">{section}</p>;
-                })}
-            </div>
-          </section>
+        {/* MAIN GRID */}
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-6">
+            {/* Summary / About */}
+            <section className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="mb-4 text-lg font-extrabold text-[#10152E]">About the role</h2>
+              <p className="whitespace-pre-line text-[15px] leading-7 text-[#3A3F55]">
+                {job.description || "No description provided."}
+              </p>
+            </section>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-[#FFE2A8] bg-[#FFF8E8] p-4">
-            <ShieldAlert className="h-5 w-5 shrink-0 text-[#9A5B00]" aria-hidden />
-            <div>
-              <p className="text-sm font-bold text-[#6B4100]">Protect yourself from scams</p>
-              <p className="mt-1 text-sm text-[#8A5A10]">Never send money, pay a fee, or share bank details to get a job.</p>
-            </div>
-          </div>
-        </div>
+            {/* Responsibilities */}
+            {job.responsibilities && (
+              <section className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#10152E]">
+                  <ListChecks className="h-5 w-5 text-[#6845F5]" /> Responsibilities
+                </h2>
+                <BulletList text={job.responsibilities} />
+              </section>
+            )}
 
-        <aside aria-label="Job overview" className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-[#E8EAF3] bg-white p-6 shadow-[0_1px_2px_rgba(16,21,46,.04)]">
-            <h2 className="text-base font-extrabold">Job overview</h2>
-            <dl className="mt-4 space-y-4">
-              {overview.map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-xs font-semibold text-[#777D91]">{k}</dt>
-                  <dd className="mt-0.5 text-sm font-bold text-[#171A2E]">{v}</dd>
+            {/* Requirements */}
+            {job.requirements && (
+              <section className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#10152E]">
+                  <CheckCircle2 className="h-5 w-5 text-[#6845F5]" /> Requirements
+                </h2>
+                <BulletList text={job.requirements} />
+              </section>
+            )}
+
+            {/* Skills */}
+            {job.skills?.length > 0 && (
+              <section className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#10152E]">
+                  <Sparkles className="h-5 w-5 text-[#6845F5]" /> Required Skills & Competencies
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {job.skills.map((s) => (
+                    <span key={s} className="rounded-lg bg-[#F1EDFF] px-3 py-1.5 text-sm font-semibold text-[#4A2FC4]">
+                      {s}
+                    </span>
+                  ))}
                 </div>
-              ))}
-            </dl>
-          </div>
-        </aside>
-      </main>
+              </section>
+            )}
 
-      {/* Mobile sticky bar */}
-      <div className="fixed inset-x-0 bottom-0 z-50 flex gap-3 border-t border-[#E8EAF3] bg-white p-4 shadow-[0_-8px_24px_-12px_rgba(16,21,46,.15)] sm:hidden">
-        <button
-          onClick={toggleSave}
-          aria-pressed={saved}
-          aria-label={saved ? "Remove from saved jobs" : "Save job"}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${FOCUS} ${saved ? "border-[#6845F5] text-[#6845F5]" : "border-[#E8EAF3] text-[#777D91]"}`}
-        >
-          <Bookmark className={`h-5 w-5 ${saved ? "fill-[#6845F5]" : ""}`} aria-hidden />
-        </button>
-        {applyBtn("flex-1 !px-4 !py-3")}
+            {/* Benefits */}
+            {job.benefits && (
+              <section className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-extrabold text-[#10152E]">
+                  <Gift className="h-5 w-5 text-[#6845F5]" /> Benefits & Perks
+                </h2>
+                <BulletList text={job.benefits} />
+              </section>
+            )}
+
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/80 p-4 text-sm text-amber-900">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <div>
+                <p className="font-bold">Protect yourself from scams</p>
+                <p className="mt-0.5 text-amber-800/90">Never send money, pay a fee, or share bank details to get a job.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* SIDEBAR */}
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-3xl border border-[#E8EAF3] bg-white p-6 shadow-sm">
+              <h2 className="mb-5 text-base font-extrabold text-[#10152E]">Job overview</h2>
+              <dl className="space-y-4 text-sm">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-[#9AA0B6]">Salary</dt>
+                  <dd className="mt-1 font-bold text-[#10152E]">{formatSalary(job)}</dd>
+                </div>
+                <div className="border-t border-[#EEF0F7] pt-4">
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-[#9AA0B6]">Experience</dt>
+                  <dd className="mt-1 font-semibold text-[#171A2E]">{expText}</dd>
+                </div>
+                <div className="border-t border-[#EEF0F7] pt-4">
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-[#9AA0B6]">Employment type</dt>
+                  <dd className="mt-1 font-semibold text-[#171A2E]">{job.job_type || "Full-time"}</dd>
+                </div>
+                <div className="border-t border-[#EEF0F7] pt-4">
+                  <dt className="text-xs font-semibold uppercase tracking-wider text-[#9AA0B6]">Location</dt>
+                  <dd className="mt-1 font-semibold text-[#171A2E]">{job.location || "Global"}{isRemote && " · Remote"}</dd>
+                </div>
+              </dl>
+              <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#F1EDFF] to-[#F7F5FF] p-4 ring-1 ring-[#E6DFFF]">
+                <p className="flex items-center gap-1.5 text-sm font-bold text-[#10152E]">
+                  <Sparkles className="h-4 w-4 text-[#6845F5]" /> How well do you fit?
+                </p>
+                <p className="mt-1 text-xs text-[#4B5068]">Compare your resume against this role in seconds.</p>
+                <Link to={`/match?job=${job.id}`} className={`mt-3 inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#6845F5] shadow-sm ring-1 ring-[#E6DFFF] hover:bg-[#6845F5] hover:text-white ${FOCUS}`}>
+                  Check my match
+                </Link>
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
