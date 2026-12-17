@@ -1,84 +1,277 @@
 import { Link } from "react-router-dom";
-import { CheckCircle2, ArrowRight, Zap } from "lucide-react";
+import {
+  ArrowRight, CheckCircle2, FileCheck2, Globe, ShieldCheck,
+  Sparkles, Target, Users, Zap,
+} from "lucide-react";
+
+const FOCUS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
+
+const STEPS = [
+  {
+    step: "1",
+    title: "Post your role in 3 minutes",
+    desc: "Add the title, location, work style, and salary range up front. Clear listings attract better candidates.",
+  },
+  {
+    step: "2",
+    title: "Candidates check their fit",
+    desc: "Job seekers can compare their resume against your listing with our Resume Match tool—so applicants already know why they fit.",
+  },
+  {
+    step: "3",
+    title: "Get direct, real applications",
+    desc: "Every apply button goes straight to your ATS or inbox. No middlemen, no reposted spam, no fake profiles.",
+  },
+];
+
+const FEATURES = [
+  {
+    icon: ShieldCheck,
+    title: "Hand-checked listings",
+    desc: "We verify company domains and application links before a role goes live.",
+  },
+  {
+    icon: Target,
+    title: "Transparent salary expectations",
+    desc: "Candidates see the salary range before applying, so you don't waste time on mismatched expectations.",
+  },
+  {
+    icon: FileCheck2,
+    title: "Pre-qualified applicants",
+    desc: "Our Resume Match tool shows candidates what skills they already match and what's missing—filtering out blind applications.",
+  },
+  {
+    icon: Globe,
+    title: "Global reach, remote-friendly",
+    desc: "Reach active talent across major tech hubs and remote candidates worldwide.",
+  },
+];
 
 export default function Employers() {
   return (
     <div className="min-h-screen bg-white pt-16">
-      {/* Hero */}
-      <section className="bg-gray-50 py-20 px-4 sm:px-6 lg:px-8 border-b border-gray-200">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-800 mb-6">
-            <Zap className="h-4 w-4" /> Hire faster with JobFlow
+      {/* ================= HERO ================= */}
+      <section className="relative overflow-hidden border-b border-[#E8EAF3] bg-gradient-to-b from-[#F7F5FF] via-white to-white px-4 py-20 sm:px-6 lg:px-8">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#6845F5]/15 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-4xl text-center" data-aos="fade-up">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#E6DFFF] bg-[#F1EDFF] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-[#6845F5]">
+            <Zap className="h-3.5 w-3.5" aria-hidden /> Hire smarter with JobFlow
           </div>
-          <h1 className="text-4xl sm:text-6xl font-extrabold text-gray-900 tracking-tight mb-6">
-            Find the perfect <span className="text-emerald-600">candidate</span> today.
+          <h1 className="mb-6 text-4xl font-extrabold tracking-tight text-[#10152E] sm:text-6xl">
+            Find candidates who{" "}
+            <span className="bg-gradient-to-r from-[#6845F5] to-[#8F72FF] bg-clip-text text-transparent">
+              actually fit the role.
+            </span>
           </h1>
-          <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-            Post your job to thousands of qualified, active job seekers. No spam, no wasted time. Just great hires.
+          <p className="mx-auto mb-8 max-w-2xl text-lg text-[#4B5068] sm:text-xl">
+            Post your job to a verified global board. Candidates see the salary
+            up front and can check their resume match before applying—so you
+            get fewer, higher-signal applications.
           </p>
-          <Link
-            to="/employers/post"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 px-8 py-4 text-base font-bold text-white transition hover:bg-black hover:-translate-y-0.5"
-          >
-            Post a Job <ArrowRight className="h-5 w-5" />
-          </Link>
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link
+              to="/employers/post"
+              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#6845F5] px-8 py-4 text-base font-bold text-white shadow-[0_10px_25px_-8px_rgba(104,69,245,0.6)] transition hover:-translate-y-0.5 hover:bg-[#5936E0] ${FOCUS}`}
+            >
+              Post a Job — Free <ArrowRight className="h-5 w-5" aria-hidden />
+            </Link>
+            <Link
+              to="/jobs"
+              className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E8EAF3] bg-white px-6 py-4 text-sm font-semibold text-[#171A2E] transition hover:bg-[#F1EDFF] ${FOCUS}`}
+            >
+              Browse current jobs
+            </Link>
+          </div>
+          <p className="mt-4 text-xs font-medium text-[#777D91]">
+            Free while we launch · Hand-reviewed within 1 business day
+          </p>
         </div>
       </section>
-      {/* How it works */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900">How JobFlow Hiring works</h2>
+
+      {/* ================= HOW IT WORKS ================= */}
+      <section className="px-4 py-20 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-12 text-center" data-aos="fade-up">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#6845F5]">
+              How it works
+            </p>
+            <h2 className="text-3xl font-bold text-[#10152E] sm:text-4xl">
+              From job post to great hire
+            </h2>
           </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              { step: "1", title: "Post your job", desc: "Create a listing in minutes. Set your salary range and requirements." },
-              { step: "2", title: "Get matched", desc: "Our AI instantly ranks candidates based on how well their resume matches your role." },
-              { step: "3", title: "Hire the best", desc: "Review top candidates, message them, and make your hire." }
-            ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xl flex items-center justify-center mx-auto mb-4">
+          <ol className="grid gap-8 md:grid-cols-3">
+            {STEPS.map((item, i) => (
+              <li
+                key={item.step}
+                className="text-center"
+                data-aos="fade-up"
+                data-aos-delay={i * 100}
+              >
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1EDFF] text-xl font-extrabold text-[#6845F5] shadow-sm ring-1 ring-[#E6DFFF]">
                   {item.step}
                 </div>
-                <h3 className="font-bold text-lg text-gray-900 mb-2">{item.title}</h3>
-                <p className="text-gray-600 text-sm">{item.desc}</p>
-              </div>
+                <h3 className="mb-2 text-lg font-bold text-[#10152E]">
+                  {item.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[#4B5068]">
+                  {item.desc}
+                </p>
+              </li>
             ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ================= WHY JOBFLOW / FEATURES ================= */}
+      <section className="border-y border-[#E8EAF3] bg-[#F7F5FF]/60 px-4 py-20 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-12 text-center" data-aos="fade-up">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#6845F5]">
+              Why employers use JobFlow
+            </p>
+            <h2 className="text-3xl font-bold text-[#10152E] sm:text-4xl">
+              Less noise. More signal.
+            </h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {FEATURES.map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <div
+                  key={f.title}
+                  className="rounded-2xl border border-[#E8EAF3] bg-white p-6 shadow-sm"
+                  data-aos="fade-up"
+                  data-aos-delay={i * 80}
+                >
+                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#F1EDFF] text-[#6845F5]">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </div>
+                  <h3 className="mb-1.5 font-bold text-[#10152E]">{f.title}</h3>
+                  <p className="text-sm leading-relaxed text-[#4B5068]">{f.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
-      {/* Pricing */}
-      <section id="pricing" className="py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900">Simple, transparent pricing</h2>
+
+      {/* ================= PRICING ================= */}
+      <section
+        id="pricing"
+        className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+      >
+        <div className="mb-12 text-center" data-aos="fade-up">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#6845F5]">
+            Pricing
+          </p>
+          <h2 className="text-3xl font-bold text-[#10152E] sm:text-4xl">
+            Simple, transparent pricing
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm text-[#4B5068]">
+            Start free while we grow the board. Upgrade when you need featured placement and priority review.
+          </p>
         </div>
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="rounded-2xl border border-gray-200 p-8 shadow-sm">
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Basic</h3>
-            <p className="text-4xl font-extrabold text-gray-900 mb-6">$0<span className="text-base font-medium text-gray-500">/mo</span></p>
-            <ul className="space-y-3 mb-8">
-              {["1 active job post", "Basic candidate matching", "Standard listing visibility"].map(f => (
-                <li key={f} className="flex items-center gap-2 text-gray-600">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" /> {f}
+
+        <div className="grid gap-8 md:grid-cols-2">
+          {/* Free Plan */}
+          <div
+            className="flex flex-col rounded-2xl border border-[#E8EAF3] bg-white p-8 shadow-sm"
+            data-aos="fade-up"
+            data-aos-delay="50"
+          >
+            <h3 className="mb-1 text-xl font-bold text-[#10152E]">Launch</h3>
+            <p className="mb-6 text-sm text-[#4B5068]">For teams hiring right now.</p>
+            <p className="mb-6 text-4xl font-extrabold text-[#10152E]">
+              $0
+              <span className="text-base font-medium text-[#777D91]">/mo</span>
+            </p>
+            <ul className="mb-8 flex-1 space-y-3">
+              {[
+                "3 active job posts",
+                "Manual review within 1 business day",
+                "Salary range shown up front",
+                "Direct application link",
+                "Resume Match compatibility",
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2.5 text-sm text-[#4B5068]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#6845F5]" aria-hidden />
+                  {f}
                 </li>
               ))}
             </ul>
-            <button className="w-full rounded-xl border-2 border-gray-200 py-3 font-semibold text-gray-900 hover:bg-gray-50">Start Free</button>
+            <Link
+              to="/employers/post"
+              className={`w-full rounded-xl border-2 border-[#E8EAF3] py-3 text-center text-sm font-bold text-[#171A2E] transition hover:border-[#D3C9FF] hover:bg-[#F1EDFF] ${FOCUS}`}
+            >
+              Post for Free
+            </Link>
           </div>
 
-          <div className="rounded-2xl border-2 border-emerald-500 p-8 shadow-lg relative bg-white">
-            <div className="absolute top-0 right-0 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">POPULAR</div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Premium</h3>
-            <p className="text-4xl font-extrabold text-gray-900 mb-6">$99<span className="text-base font-medium text-gray-500">/mo</span></p>
-            <ul className="space-y-3 mb-8">
-              {["5 active job posts", "Priority candidate matching", "Featured employer badge", "Access to AI resume filters"].map(f => (
-                <li key={f} className="flex items-center gap-2 text-gray-600">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-500" /> {f}
+          {/* Pro Plan */}
+          <div
+            className="relative flex flex-col rounded-2xl border-2 border-[#6845F5] bg-white p-8 shadow-[0_20px_50px_-20px_rgba(104,69,245,0.35)]"
+            data-aos="fade-up"
+            data-aos-delay="150"
+          >
+            <div className="absolute right-6 top-0 -translate-y-1/2 rounded-full bg-[#6845F5] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+              Coming Soon
+            </div>
+            <h3 className="mb-1 flex items-center gap-2 text-xl font-bold text-[#10152E]">
+              Scale <Sparkles className="h-4 w-4 text-[#6845F5]" aria-hidden />
+            </h3>
+            <p className="mb-6 text-sm text-[#4B5068]">For high-volume hiring teams.</p>
+            <p className="mb-6 text-4xl font-extrabold text-[#10152E]">
+              $49
+              <span className="text-base font-medium text-[#777D91]">/mo</span>
+            </p>
+            <ul className="mb-8 flex-1 space-y-3">
+              {[
+                "15 active job posts",
+                "Featured employer badge",
+                "Priority listing placement",
+                "Advanced candidate matching filters",
+                "Dedicated hiring support",
+              ].map((f) => (
+                <li key={f} className="flex items-start gap-2.5 text-sm text-[#4B5068]">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#6845F5]" aria-hidden />
+                  {f}
                 </li>
               ))}
             </ul>
-            <button className="w-full rounded-xl bg-emerald-600 py-3 font-semibold text-white hover:bg-emerald-700 shadow-md">Upgrade to Pro</button>
+            <Link
+              to="/employers/post"
+              className={`w-full rounded-xl bg-[#6845F5] py-3 text-center text-sm font-bold text-white shadow-md shadow-[#6845F5]/25 transition hover:bg-[#5936E0] ${FOCUS}`}
+            >
+              Join Waitlist / Post Now
+            </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ================= CLOSING CTA ================= */}
+      <section className="border-t border-[#E8EAF3] bg-[#F7F5FF]/70 px-4 py-16 sm:px-6 lg:px-8">
+        <div
+          className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-6 rounded-3xl bg-[#10152E] px-8 py-10 text-center text-white shadow-xl sm:flex-row sm:text-left"
+          data-aos="fade-up"
+        >
+          <div>
+            <h2 className="text-2xl font-extrabold sm:text-3xl">
+              Ready to post your first role?
+            </h2>
+            <p className="mt-2 text-sm text-slate-300">
+              Takes 3 minutes. Hand-reviewed before going live.
+            </p>
+          </div>
+          <Link
+            to="/employers/post"
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-[#10152E] transition hover:-translate-y-0.5 hover:bg-[#F1EDFF] ${FOCUS}`}
+          >
+            Post a Job <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
         </div>
       </section>
     </div>
