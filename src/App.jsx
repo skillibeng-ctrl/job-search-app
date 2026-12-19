@@ -5,7 +5,7 @@ import Career from "./component/Career";
 import Hero from "./component/Hero";
 import Companies from "./component/Companies";
 import Dream from "./component/Dream";
-import Resources from "./pages/Resources";
+import Resources from "./component/Resources";
 import Footer from "./components/ui/Footer";
 import Preferences from "./component/Preferences";
 import { Toaster } from "sonner";
