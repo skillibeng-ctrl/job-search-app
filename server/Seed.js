@@ -291,7 +291,7 @@ async function fetchGreenhouseJobs(companySlug) {
 
 async function run() {
   console.log("🚀 Starting ingestion pipeline...");
-  await loadLocalJobs();
+  // await loadLocalJobs();
 
   const BOARDS = [
     "stripe", "vercel", "gitlab", "figma", "notion",
