@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthContext"; // adjust path to match where AuthContext lives
+import { useAuth } from "./AuthContext"; // adjust path to match where AuthContext lives
 import { Loader2 } from "lucide-react";
 
 export default function ProtectedRoute({ allowedRole }) {
