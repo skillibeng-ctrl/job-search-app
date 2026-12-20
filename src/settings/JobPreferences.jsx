@@ -6,7 +6,7 @@ import {
   ALERTS, CURRENCIES, EMPLOYMENT_TYPES, EXPERIENCE, JOB_CATEGORIES, LOCATION_SUGGESTIONS,
   MAX_LOCATIONS, MAX_TITLES, NOTICE, TITLE_SUGGESTIONS, WORK_STYLES,
   completeness, formatDigits, loadPreferences, migrate, sameContent, savePreferences, summarize, timeAgo, validate,
-} from "../lib/preferences";
+} from "../lib/Preferences.js";
 
 const FIELD_IDS = {
   titles: "pref-titles",

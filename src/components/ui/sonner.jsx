@@ -3,7 +3,7 @@ import { useJobFilters } from "../hooks/useJobFilters";
 import JobCard from "../componet/JobCard";
 import FilterSidebar from "../componet/FilterSidebar";
 import { JobCardSkeleton, EmptyState, ErrorState } from "../componet/States";
-import { MOCK_JOBS } from "../data/jobs";
+import { MOCK_JOBS } from "../data/Jobs.js";
 import { toast } from "sonner"; // Using your shadcn sonner
 
 // Mock API

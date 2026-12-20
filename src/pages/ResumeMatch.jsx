@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom"; // not using React Router? swap <Link to> for <a href>
-import { MOCK_JOBS as SITE_JOBS } from "../data/jobs"; // mock mode only: lets ?job=ID show your real job titles. Remove when USE_MOCK is false.
+import { MOCK_JOBS as SITE_JOBS } from "../data/Jobs.js"; // mock mode only: lets ?job=ID show your real job titles. Remove when USE_MOCK is false.
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowRight, Check, FileText, Lightbulb, Loader2, Lock, Sparkles, Target, Trash2, Upload, X,
@@ -23,7 +23,7 @@ import {
    ===================================================================== */
 
 const USE_MOCK = false;
-const API_BASE = "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 const MAX_BYTES = 5 * 1024 * 1024;
 const OK_EXT = [".pdf", ".docx", ".txt"];
 

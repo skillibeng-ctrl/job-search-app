@@ -84,7 +84,7 @@ export default function Hero({
 
   // 🔥 Fetch the real locations from your backend
   useEffect(() => {
-    fetch("http://localhost:4000/api/jobs/locations")
+    fetch(`${import.meta.env.VITE_API_URL || ""}/api/jobs/locations`)
       .then((res) => res.json())
       .then((data) => {
         if (data.locations) {

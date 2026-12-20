@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useJobFilters } from "../hooks/useJobFilters";
 import JobRow from "../pages/JobsRow";
 import FilterSidebar from "../component/FilterSidebar";
-import { JobCardSkeleton, EmptyState, ErrorState } from "../component/States";
-import { MOCK_JOBS } from "../data/jobs";
+import { JobCardSkeleton, EmptyState, ErrorState } from "../component/states.jsx";
+import { MOCK_JOBS } from "../data/Jobs.js";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
 
@@ -12,7 +12,7 @@ import { ChevronLeft, ChevronRight, MapPin, Search, SlidersHorizontal, X } from 
    ===================================================================== */
 
 const USE_MOCK = false;
-const API_BASE = "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 const PAGE_SIZE = 10;
 
 async function request(path, options = {}) {

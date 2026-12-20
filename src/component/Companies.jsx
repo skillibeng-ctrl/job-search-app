@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Briefcase, Building2, RotateCcw, Search, SearchX, TriangleAlert, X, Zap } from "lucide-react";
 import heroBg from "../assets/lumisphere-mesh.svg";
 
-const API_BASE = "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 
 const BRAND = "#6845F5";
 const NAVY = "#10152E";

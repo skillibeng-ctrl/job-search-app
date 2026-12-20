@@ -185,7 +185,7 @@ function Hero({
 
   // 🔥 Fetch real jobs for the rotating preview
   useEffect(() => {
-    fetch("http://localhost:4000/api/jobs?limit=5")
+    fetch(`${import.meta.env.VITE_API_URL || ""}/api/jobs?limit=5`)
       .then((res) => res.json())
       .then((data) => {
         if (data.jobs && data.jobs.length > 0) {

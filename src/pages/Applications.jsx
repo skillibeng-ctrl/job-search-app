@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Trash2, Briefcase, Loader2, ArrowRight, MapPin, Check, X } from "lucide-react";
 
-const API_BASE = "http://localhost:4000";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 const FONT = { fontFamily: "'Plus Jakarta Sans', Inter, system-ui, sans-serif" };
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6845F5]";
 
