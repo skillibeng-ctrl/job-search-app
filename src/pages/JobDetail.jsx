@@ -28,6 +28,18 @@ function formatSalary(job) {
   return `Up to ${fmt(job.salary_max)}`;
 }
 
+function parseSkills(value) {
+  if (Array.isArray(value)) return value.filter((skill) => typeof skill === "string" && skill.trim());
+  if (typeof value !== "string" || !value.trim()) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.filter((skill) => typeof skill === "string" && skill.trim()) : [];
+  } catch (error) {
+    console.error("Could not parse job skills.", error);
+    return [];
+  }
+}
+
 function BulletList({ text }) {
   if (!text) return null;
   const lines = text.split("\n").map((l) => l.replace(/^[-•]\s*/, "").trim()).filter(Boolean);
@@ -63,12 +75,7 @@ export default function JobDetail() {
       .then((data) => {
         if (alive) {
           const j = data.job ?? data;
-          j.skills = Array.isArray(j.skills)
-            ? j.skills
-            : typeof j.skills === "string" && j.skills.startsWith("[")
-            ? JSON.parse(j.skills)
-            : [];
-          setJob(j);
+          setJob({ ...j, skills: parseSkills(j.skills) });
           setLoading(false);
         }
       })
@@ -78,8 +85,12 @@ export default function JobDetail() {
 
     try {
       const ids = JSON.parse(localStorage.getItem("savedJobs") || "[]");
-      setSaved(ids.includes(Number(id)) || ids.includes(String(id)));
-    } catch {}
+      if (!Array.isArray(ids)) throw new Error("Saved jobs data must be a list.");
+      setSaved(ids.some((savedId) => String(savedId) === String(id)));
+    } catch (storageError) {
+      console.error("Could not read saved jobs.", storageError);
+      toast.error("Couldn't read saved jobs from this browser.");
+    }
 
     return () => { alive = false; };
   }, [id]);
@@ -88,8 +99,11 @@ export default function JobDetail() {
     if (!job) return;
     try {
       const ids = JSON.parse(localStorage.getItem("savedJobs") || "[]");
-      const exists = ids.includes(job.id);
-      const next = exists ? ids.filter((x) => x !== job.id) : [...ids, job.id];
+      if (!Array.isArray(ids)) throw new Error("Saved jobs data must be a list.");
+      const exists = ids.some((savedId) => String(savedId) === String(job.id));
+      const next = exists
+        ? ids.filter((savedId) => String(savedId) !== String(job.id))
+        : [...ids, job.id];
       localStorage.setItem("savedJobs", JSON.stringify(next));
       setSaved(!exists);
       window.dispatchEvent(new Event("jobsUpdated"));
@@ -168,12 +182,16 @@ export default function JobDetail() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              <button type="button" onClick={toggleSave} className={`flex h-11 w-11 items-center justify-center rounded-xl border ${FOCUS} ${saved ? "border-[#6845F5] bg-[#F1EDFF] text-[#6845F5]" : "border-[#E8EAF3] bg-white text-[#4B5068] hover:bg-[#F1EDFF]"}`}>
-                {saved ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
+              <button type="button" onClick={toggleSave} aria-label={saved ? "Remove from saved jobs" : "Save job"} aria-pressed={saved} className={`flex h-11 w-11 items-center justify-center rounded-xl border ${FOCUS} ${saved ? "border-[#6845F5] bg-[#F1EDFF] text-[#6845F5]" : "border-[#E8EAF3] bg-white text-[#4B5068] hover:bg-[#F1EDFF]"}`}>
+                {saved ? <BookmarkCheck className="h-5 w-5" aria-hidden /> : <Bookmark className="h-5 w-5" aria-hidden />}
               </button>
-              <a href={applyUrl} target={applyUrl !== "#" ? "_blank" : undefined} rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-xl bg-[#6845F5] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_25px_-8px_rgba(104,69,245,0.6)] hover:bg-[#5936E0] ${FOCUS}`}>
-                Apply now <ExternalLink className="h-4 w-4" />
-              </a>
+              {applyUrl === "#" ? (
+                <span className="rounded-xl bg-gray-100 px-6 py-3 text-sm font-semibold text-gray-500" aria-disabled="true">Application link unavailable</span>
+              ) : (
+                <a href={applyUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-xl bg-[#6845F5] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_25px_-8px_rgba(104,69,245,0.6)] hover:bg-[#5936E0] ${FOCUS}`}>
+                  Apply now <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
+              )}
             </div>
           </div>
         </section>
