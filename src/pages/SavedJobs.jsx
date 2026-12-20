@@ -1,30 +1,47 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { MOCK_JOBS } from "../data/jobs";
+import { MOCK_JOBS } from "../data/Jobs.js";
 import JobCard from "../component/JobCard";
-import { JobCardSkeleton } from "../component/States";
+import { JobCardSkeleton } from "../component/states.jsx";
 import { toast } from "sonner";
 import { Bookmark, ArrowRight, Trash2 } from "lucide-react";
 
 const FOCUS =
   "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
 
+function readSavedIds() {
+  const savedIds = JSON.parse(localStorage.getItem("savedJobs") || "[]");
+  if (!Array.isArray(savedIds)) throw new Error("Saved jobs data must be a list.");
+  return [...new Set(savedIds
+    .filter((id) => typeof id === "string" || typeof id === "number")
+    .map(String))];
+}
+
 // 🔥 BACKEND READY:
 // Replace this with: const res = await fetch('/api/saved-jobs', { credentials: 'include' });
 async function fetchSavedJobs() {
   await new Promise((resolve) => setTimeout(resolve, 400));
-  const storedIds = JSON.parse(localStorage.getItem("savedJobs") || "[]");
-  return MOCK_JOBS.filter((job) => storedIds.includes(job.id));
+  const jobsById = new Map(MOCK_JOBS.map((job) => [String(job.id), job]));
+  return readSavedIds()
+    .reverse()
+    .map((id) => jobsById.get(id))
+    .filter(Boolean);
 }
 
 export default function SavedJobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("recent"); // recent | salary
+  const [error, setError] = useState("");
 
   const loadSavedJobs = useCallback(() => {
     fetchSavedJobs().then((data) => {
       setJobs(data);
+      setError("");
+      setLoading(false);
+    }).catch((loadError) => {
+      console.error("Could not load saved jobs.", loadError);
+      setError("Saved jobs couldn't be loaded. Check your browser storage and try again.");
       setLoading(false);
     });
   }, []);
@@ -46,20 +63,28 @@ export default function SavedJobs() {
   }, [jobs, sortBy]);
 
   const removeSave = (id) => {
-    const storedIds = JSON.parse(localStorage.getItem("savedJobs") || "[]");
-    const next = storedIds.filter((savedId) => savedId !== id);
-    localStorage.setItem("savedJobs", JSON.stringify(next));
-
-    setJobs((prev) => prev.filter((job) => job.id !== id));
-    window.dispatchEvent(new Event("jobsUpdated"));
-    toast("Job removed from saved");
+    try {
+      const next = readSavedIds().filter((savedId) => savedId !== String(id));
+      localStorage.setItem("savedJobs", JSON.stringify(next));
+      setJobs((prev) => prev.filter((job) => String(job.id) !== String(id)));
+      window.dispatchEvent(new Event("jobsUpdated"));
+      toast("Job removed from saved");
+    } catch (error) {
+      console.error("Could not remove saved job.", error);
+      toast.error("Couldn't remove this job. Please check your browser storage.");
+    }
   };
 
   const clearAll = () => {
-    localStorage.setItem("savedJobs", JSON.stringify([]));
-    setJobs([]);
-    window.dispatchEvent(new Event("jobsUpdated"));
-    toast.success("All saved jobs cleared");
+    try {
+      localStorage.setItem("savedJobs", JSON.stringify([]));
+      setJobs([]);
+      window.dispatchEvent(new Event("jobsUpdated"));
+      toast.success("All saved jobs cleared");
+    } catch (error) {
+      console.error("Could not clear saved jobs.", error);
+      toast.error("Couldn't clear saved jobs. Please check your browser storage.");
+    }
   };
 
   return (
@@ -110,8 +135,15 @@ export default function SavedJobs() {
         </div>
       )}
 
+      {error && (
+        <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          <span>{error}</span>
+          <button type="button" onClick={loadSavedJobs} className="font-semibold underline">Try again</button>
+        </div>
+      )}
+
       {/* Empty State */}
-      {!loading && jobs.length === 0 && (
+      {!loading && !error && jobs.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50/50 p-12 text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
             <Bookmark className="h-8 w-8 text-blue-600" aria-hidden />
@@ -131,7 +163,7 @@ export default function SavedJobs() {
       )}
 
       {/* Saved list */}
-      {!loading && jobs.length > 0 && (
+      {!loading && !error && jobs.length > 0 && (
         <div className="space-y-3">
           {sortedJobs.map((job) => (
             <JobCard key={job.id} job={job} saved={true} onSave={removeSave} />
