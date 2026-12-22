@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, CheckCircle2, FileCheck2, Globe, ShieldCheck,
-  Sparkles, Target, Users, Zap,
+  ArrowRight, CheckCircle2, Clock, FileCheck2, Globe, ShieldCheck,
+  Sparkles, Target, Zap,
 } from "lucide-react";
 
 const FOCUS =
@@ -16,7 +16,7 @@ const STEPS = [
   {
     step: "2",
     title: "Candidates check their fit",
-    desc: "Job seekers can compare their resume against your listing with our Resume Match tool—so applicants already know why they fit.",
+    desc: "Job seekers compare their resume against your listing with Resume Match—so applicants already know why they fit.",
   },
   {
     step: "3",
@@ -39,7 +39,7 @@ const FEATURES = [
   {
     icon: FileCheck2,
     title: "Pre-qualified applicants",
-    desc: "Our Resume Match tool shows candidates what skills they already match and what's missing—filtering out blind applications.",
+    desc: "Resume Match shows candidates what skills they already match and what's missing—filtering out blind applications.",
   },
   {
     icon: Globe,
@@ -50,7 +50,7 @@ const FEATURES = [
 
 export default function Employers() {
   return (
-    <div className="min-h-screen bg-white pt-16">
+    <div className="min-h-screen bg-white">
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden border-b border-[#E8EAF3] bg-gradient-to-b from-[#F7F5FF] via-white to-white px-4 py-20 sm:px-6 lg:px-8">
         <div
@@ -87,7 +87,7 @@ export default function Employers() {
             </Link>
           </div>
           <p className="mt-4 text-xs font-medium text-[#777D91]">
-            Free while we launch · Hand-reviewed within 1 business day
+            Free while we launch · Every listing hand-reviewed within 1 business day
           </p>
         </div>
       </section>
@@ -111,7 +111,10 @@ export default function Employers() {
                 data-aos="fade-up"
                 data-aos-delay={i * 100}
               >
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1EDFF] text-xl font-extrabold text-[#6845F5] shadow-sm ring-1 ring-[#E6DFFF]">
+                <div
+                  aria-hidden
+                  className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1EDFF] text-xl font-extrabold text-[#6845F5] shadow-sm ring-1 ring-[#E6DFFF]"
+                >
                   {item.step}
                 </div>
                 <h3 className="mb-2 text-lg font-bold text-[#10152E]">
@@ -159,10 +162,35 @@ export default function Employers() {
         </div>
       </section>
 
+      {/* ================= WHAT HAPPENS AFTER YOU POST ================= */}
+      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+        <div
+          className="rounded-2xl border border-[#E6DFFF] bg-[#F7F5FF]/70 p-6 sm:p-8"
+          data-aos="fade-up"
+        >
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#6845F5] shadow-sm ring-1 ring-[#E6DFFF]">
+              <Clock className="h-5 w-5" aria-hidden />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-[#10152E]">
+                What happens after you click “Post a Job”
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4B5068]">
+                Your listing is saved as <strong>pending review</strong> so nobody
+                can publish spam or scam roles. We check the company domain and
+                the application link, then publish it—usually within one business
+                day. You’ll see it live on the board as soon as it passes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ================= PRICING ================= */}
       <section
         id="pricing"
-        className="mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8"
+        className="mx-auto max-w-5xl px-4 pb-20 sm:px-6 lg:px-8"
       >
         <div className="mb-12 text-center" data-aos="fade-up">
           <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#6845F5]">
@@ -172,7 +200,8 @@ export default function Employers() {
             Simple, transparent pricing
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-[#4B5068]">
-            Start free while we grow the board. Upgrade when you need featured placement and priority review.
+            Start free while we grow the board. Upgrade when you need featured
+            placement and priority review.
           </p>
         </div>
 
@@ -246,7 +275,7 @@ export default function Employers() {
               to="/employers/post"
               className={`w-full rounded-xl bg-[#6845F5] py-3 text-center text-sm font-bold text-white shadow-md shadow-[#6845F5]/25 transition hover:bg-[#5936E0] ${FOCUS}`}
             >
-              Join Waitlist / Post Now
+              Post a Job
             </Link>
           </div>
         </div>
