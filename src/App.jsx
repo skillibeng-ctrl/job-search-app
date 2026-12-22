@@ -97,11 +97,9 @@ function App() {
               <Route path="/prefrences" element={<Preferences />} /> {/* keep old typo redirect safe */}
             </Route>
 
-            {/* Protected: employer only */}
-            <Route element={<ProtectedRoute allowedRole="employer" />}>
-              <Route path="/employers/post" element={<PostJob />} />
-              <Route path="/employer" element={<PostJob />} />
-            </Route>
+            {/* Employer routes */}
+<Route path="/employers" element={<Employers />} />
+<Route path="/employers/post" element={<PostJob />} />
           </Routes>
         </main>
 
