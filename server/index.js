@@ -59,6 +59,70 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
+app.post("/api/employers/jobs", (req, res) => {
+  const {
+    title, company_name, location, remote, job_type,
+    experience_level, salary_min, salary_max, salary_currency,
+    description, requirements, apply_url,
+  } = req.body || {};
+
+  if (!title?.trim() || !company_name?.trim()) {
+    return res.status(400).json({ message: "Title and company name are required." });
+  }
+  if (!apply_url?.trim()) {
+    return res.status(400).json({ message: "Application URL is required." });
+  }
+
+  try {
+    // 1. find or create company (no ON CONFLICT needed)
+    let company = db.prepare("SELECT id FROM companies WHERE name = ?").get(company_name.trim());
+    if (!company) {
+      const info = db.prepare(
+        "INSERT INTO companies (name, verified, verified_at) VALUES (?, 0, NULL)"
+      ).run(company_name.trim());
+      company = { id: info.lastInsertRowid };
+    }
+
+    // 2. insert job — city_id is nullable, so pass NULL
+    const info = db.prepare(`
+      INSERT INTO jobs (
+        company_id, city_id, title, description, location, remote, job_type,
+        experience_level, salary_disclosed, salary_min, salary_max, salary_currency,
+        status, posted_at, expires_at, apply_url, requirements, skills,
+        responsibilities, benefits, experience_min, experience_max
+      )
+      VALUES (
+        ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, '[]', '', '', NULL, NULL
+      )
+    `).run(
+      company.id,
+      title.trim(),
+      description || "",
+      location?.trim() || (remote ? "Remote" : ""),
+      remote ? 1 : 0,
+      job_type || "Full-time",
+      experience_level || "Mid",
+      salary_min || salary_max ? 1 : 0,
+      salary_min ? Number(salary_min) : null,
+      salary_max ? Number(salary_max) : null,
+      salary_currency || "USD",
+      now(),
+      new Date(Date.now() + 60 * 864e5).toISOString(),
+      apply_url.trim(),
+      requirements || ""
+    );
+
+    return res.status(201).json({
+      jobId: info.lastInsertRowid,
+      status: "pending",
+      message: "Submitted for review.",
+    });
+  } catch (err) {
+    console.error("PostJob error:", err.message);
+    return res.status(500).json({ message: `Could not save job: ${err.message}` });
+  }
+});
+
 /* ---------- visible job filter + response mappers ---------- */
 
 const VISIBLE = `c.verified = 1 AND j.status = 'published' AND (j.expires_at IS NULL OR j.expires_at > ?)`;
