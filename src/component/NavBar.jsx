@@ -34,14 +34,13 @@ const RESOURCE_ITEMS = [
 ];
 
 const EMPLOYER_LINKS = [
-  { name: "Dashboard", to: "/employer", end: true },
-  { name: "My Jobs", to: "/employer/jobs" },
-  { name: "Candidates", to: "/employer/candidates" },
+  { name: "Post a job", to: "/employers/post" },
+  { name: "Employers", to: "/employers" },
 ];
 
 const EMPLOYER_MENU = [
-  { name: "Company profile", to: "/employer/profile" },
-  { name: "Billing", to: "/employer/billing" },
+  { name: "Post a job", to: "/employers/post" },
+  { name: "Employers page", to: "/employers" },
   { name: "Settings", to: "/settings", divider: true },
   { name: "Help", to: "/help" },
 ];
@@ -625,9 +624,9 @@ export default function NavBar({
               {signedIn && (
                 <div className="hidden items-center gap-2 lg:flex">
                   {isEmployer && (
-                    <Link to="/employer/jobs/new" className={`mr-1 ${primaryBtn}`}>
-                      Post a job
-                    </Link>
+                   <Link to="/employers/post" className={`mr-1 ${primaryBtn}`}>
+  Post a job
+</Link>
                   )}
 
                   <div className="relative" data-menu="notifications">
@@ -906,12 +905,11 @@ export default function NavBar({
 
                   {isEmployer && (
                     <Link
-                      to="/employer/jobs/new"
-                      {...aos()}
-                      className={`mb-2 block rounded-full bg-gradient-to-b from-[#7A5BFF] to-[#6845F5] px-4 py-3 text-center text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(104,69,245,.8)] ${FOCUS}`}
-                    >
-                      Post a job
-                    </Link>
+  to="/employers/post"
+  className={`mb-2 block rounded-full bg-[#6845F5] px-4 py-3 text-center text-sm font-bold text-white ${FOCUS}`}
+>
+  Post a job
+</Link>
                   )}
 
                   {menuItems.map((item) => (
