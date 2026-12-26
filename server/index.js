@@ -18,6 +18,17 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+try {
+  const { c } = db.prepare("SELECT COUNT(*) AS c FROM jobs").get();
+  if (c === 0) {
+    console.log("DB is empty — seeding Greenhouse jobs...");
+    const { execSync } = await import("node:child_process");
+    execSync("node seed.js", { stdio: "inherit", cwd: new URL(".", import.meta.url).pathname });
+  }
+} catch (e) {
+  console.warn("Auto-seed skipped:", e.message);
+}
+
 /* ---------- helpers ---------- */
 
 const now = () => new Date().toISOString();
