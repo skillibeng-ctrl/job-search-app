@@ -39,7 +39,7 @@ const mockAuth = (req, res, next) => {
 app.use(helmet());
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:5174"],
+    origin: ["http://localhost:5173", "http://localhost:5174", "https://job-flow-rho-nine.vercel.app,"],
     credentials: true,
   })
 );
