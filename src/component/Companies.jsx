@@ -360,7 +360,6 @@ export default function Companies() {
             </button>
           </StateCard>
         )}
-
         {!loading && !error && results.length === 0 && (
           <StateCard
             icon={SearchX}
