@@ -1,184 +1,103 @@
-
 import express from "express";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
+import { rateLimit } from "express-rate-limit";
 import { verifyTurnstile } from "../middleware/verifyTurnstile.js";
+// Adjust these two paths to where the files sit in your project
+import { requireAuth, setSession, clearSession } from "./requireAuth.js";
+import { db } from "./db.js";
 
 const router = express.Router();
-
 const ALLOWED_ROLES = ["seeker", "employer"];
+// Compared against when the email is unknown, so both failures take about as long
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
-// Consistent API response
-const sendError = (res, status, message) => {
-  return res.status(status).json({
-    success: false,
-    message,
-  });
-};
-
-// Safely format user data
-const formatUser = (user) => ({
-  id: user.id,
-  name: user.name,
-  email: user.email,
-  role: user.role,
-  companyName: user.companyName || null,
-  initials: user.name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .substring(0, 2)
-    .toUpperCase(),
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many attempts. Please try again later." },
 });
 
-// REGISTER
-router.post("/register", verifyTurnstile, async (req, res) => {
-  try {
-    const {
-      name,
-      email,
-      password,
-      role = "seeker",
-      companyName,
-    } = req.body;
+const sendError = (res, status, message) => res.status(status).json({ success: false, message });
+const tooLong = (password) => Buffer.byteLength(password, "utf8") > 72; // bcrypt limit
 
-    // Validate required fields
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string"
-    ) {
+const formatUser = (u) => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  companyName: u.company_name || null,
+  initials: u.name.trim().split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase(),
+});
+
+router.post("/register", limiter, verifyTurnstile, async (req, res) => {
+  try {
+    const { name, email, password, role = "seeker", companyName } = req.body ?? {};
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
       return sendError(res, 400, "Please provide valid registration details.");
     }
-
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (cleanName.length < 2 || cleanName.length > 80) {
-      return sendError(res, 400, "Name must be between 2 and 80 characters.");
+    if (cleanName.length < 2 || cleanName.length > 80) return sendError(res, 400, "Name must be between 2 and 80 characters.");
+    if (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) return sendError(res, 400, "Please provide a valid email address.");
+    if (password.length < 8 || tooLong(password)) return sendError(res, 400, "Password must be at least 8 characters and not too long.");
+    if (!ALLOWED_ROLES.includes(role)) return sendError(res, 400, "Invalid account type.");
+
+    let company = null;
+    if (role === "employer") {
+      company = typeof companyName === "string" ? companyName.trim() : "";
+      if (company.length < 2 || company.length > 120) return sendError(res, 400, "Please provide a valid company name.");
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return sendError(res, 400, "Please provide a valid email address.");
+    const user = { id: crypto.randomUUID(), name: cleanName, email: cleanEmail, role, company_name: company };
+    const hash = await bcrypt.hash(password, 12);
+
+    try {
+      db.prepare(`INSERT INTO users (id, name, email, password_hash, role, company_name)
+                  VALUES (?, ?, ?, ?, ?, ?)`).run(user.id, user.name, user.email, hash, user.role, user.company_name);
+    } catch (err) {
+      if (err.code === "SQLITE_CONSTRAINT_UNIQUE") return sendError(res, 409, "An account with this email already exists.");
+      throw err;
     }
 
-    if (password.length < 8 || password.length > 72) {
-      return sendError(
-        res,
-        400,
-        "Password must be between 8 and 72 characters."
-      );
-    }
-
-    if (!ALLOWED_ROLES.includes(role)) {
-      return sendError(res, 400, "Invalid account type.");
-    }
-
-    if (role === "employer" && (
-      typeof companyName !== "string" ||
-      companyName.trim().length < 2
-    )) {
-      return sendError(
-        res,
-        400,
-        "Please provide a valid company name."
-      );
-    }
-
-    // TODO: Replace with your database lookup
-    // Example:
-    // const existingUser = await User.findOne({ email: cleanEmail });
-
-    // if (existingUser) {
-    //   return sendError(res, 409, "An account with this email already exists.");
-    // }
-
-    // Hash password before saving
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    // TODO: Replace with actual database creation
-    const user = {
-      id: "temporary-user-id",
-      name: cleanName,
-      email: cleanEmail,
-      password: hashedPassword,
-      role,
-      companyName:
-        role === "employer" ? companyName.trim() : null,
-    };
-
-    // TODO: Save user to database here
-
-    return res.status(201).json({
-      success: true,
-      message: "Account created successfully.",
-      user: formatUser(user),
-    });
-
+    setSession(res, user);
+    return res.status(201).json({ success: true, message: "Account created successfully.", user: formatUser(user) });
   } catch (error) {
     console.error("Registration error:", error);
-
-    return sendError(
-      res,
-      500,
-      "Something went wrong while creating your account."
-    );
+    return sendError(res, 500, "Something went wrong while creating your account.");
   }
 });
 
-// LOGIN
-router.post("/login", verifyTurnstile, async (req, res) => {
+router.post("/login", limiter, verifyTurnstile, async (req, res) => {
   try {
-    const { email, password } = req.body;
-
-    if (
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      !email.trim() ||
-      !password
-    ) {
+    const { email, password } = req.body ?? {};
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return sendError(res, 400, "Email and password are required.");
     }
+    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email.trim().toLowerCase());
+    const matches = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
+    if (!user || !matches || tooLong(password)) return sendError(res, 401, "Invalid email or password.");
 
-    const cleanEmail = email.trim().toLowerCase();
-
-    // TODO: Replace with actual database lookup
-    // const user = await User.findOne({ email: cleanEmail });
-
-    // Placeholder until database is connected
-    const user = null;
-
-    if (!user) {
-      return sendError(res, 401, "Invalid email or password.");
-    }
-
-    // Compare submitted password with stored password hash
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    if (!passwordMatches) {
-      return sendError(res, 401, "Invalid email or password.");
-    }
-
-    // TODO: Create secure session or issue authentication token here
-
-    return res.status(200).json({
-      success: true,
-      message: "Login successful.",
-      user: formatUser(user),
-    });
-
+    setSession(res, user);
+    return res.json({ success: true, message: "Login successful.", user: formatUser(user) });
   } catch (error) {
     console.error("Login error:", error);
-
-    return sendError(
-      res,
-      500,
-      "Something went wrong while logging in."
-    );
+    return sendError(res, 500, "Something went wrong while logging in.");
   }
+});
+
+router.get("/me", requireAuth, (req, res) => {
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id);
+  if (!user) return sendError(res, 401, "Please sign in.");
+  return res.json({ success: true, user: formatUser(user) });
+});
+
+router.post("/logout", (req, res) => {
+  clearSession(res);
+  return res.json({ success: true });
 });
 
 export default router;
