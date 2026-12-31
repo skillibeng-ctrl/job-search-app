@@ -11,13 +11,14 @@ db.pragma("foreign_keys = ON");
 
 // SQLite for now. This SQL is plain and portable, so moving to PostgreSQL later is mostly a driver swap.
 db.exec(`
-CREATE TABLE IF NOT EXISTS companies (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  name        TEXT NOT NULL UNIQUE,
-  website     TEXT,
-  verified    INTEGER NOT NULL DEFAULT 0,      -- 0 = pending/rejected, 1 = verified by you
-  verified_at TEXT,
-  created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS users (
+  id            TEXT PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL DEFAULT 'seeker' CHECK (role IN ('seeker','employer')),
+  company_name  TEXT,
+  created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS applications (
